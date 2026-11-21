@@ -44,7 +44,7 @@ d3.json("data/processed_data.json")
       }
       if (state.cell) {
         chips.push({
-          label: `${genShort(state.cell.generation)} · ${halfLabel(state.cell.half)}`,
+          label: `${genShort(state.cell.generation)} ${segShort(state.cell.market_segment)} · ${halfLabel(state.cell.half)}`,
           clear: () => state.toggleCell(state.cell),
         });
       }
