@@ -1,9 +1,9 @@
-/** Helpers shared by the views: responsive SVG mounting, tooltip and formatting. */
+/** Utilitários compartilhados: montagem responsiva de SVG, tooltip e formatação. */
 import { INFLATED, genShort, GEN_COLORS } from "./state.js";
 
 /**
- * Fills `container` with an SVG and calls draw(svg, width, height) now and
- * again whenever the container is resized, so every view fits its grid cell.
+ * Cria um elemento SVG no container e redesenha automaticamente via ResizeObserver
+ * sempre que as dimensões da célula do grid mudarem.
  */
 export function mountSvg(container, draw) {
   const svg = d3.select(container).append("svg");
@@ -45,12 +45,11 @@ export function kitTooltip(d) {
     <div class="tip-title"><i class="tip-swatch" style="background:${GEN_COLORS[d.generation]}"></i>${d.model_name}</div>
     <div class="tip-row"><span>Data</span><span>${d.timestamp}</span></div>
     <div class="tip-row"><span>Geração · Capacidade</span><span>${genShort(d.generation)} · ${d.capacity_gb} GB</span></div>
-    <div class="tip-row"><span>Estoque global</span><span>${d.global_inventory_weeks.toFixed(1)} sem.</span></div>
-    <div class="tip-row"><span>Preço por GB</span><span>US$ ${d.price_per_gb.toFixed(2)}</span></div>
+    <div class="tip-row"><span>Estoque global</span><span>${fmtNum(1)(d.global_inventory_weeks)} sem.</span></div>
+    <div class="tip-row"><span>Preço por GB</span><span>US$ ${fmtNum(2)(d.price_per_gb)}</span></div>
     <div class="tip-foot">${statusBadge(d.price_status)}</div>`;
 }
 
-/** "US$ 1.234,56"-style helpers (pt-BR decimal comma, thin and readable). */
 export const ptBR = d3.formatLocale({ decimal: ",", thousands: ".", grouping: [3], currency: ["US$ ", ""] });
 export const fmtNum = (digits) => ptBR.format(`,.${digits}f`);
 export const fmtPct = (digits = 0) => ptBR.format(`.${digits}%`);
