@@ -1,15 +1,12 @@
 /**
- * View B - Continuous scatter plot.
- * X = global_inventory_weeks, Y = price_per_gb (log), radius = capacity_gb, color = generation.
- * Layer order (bottom to top): scarcity zone, axes, <g class="brush">, <g class="dots">.
- * The brush sits under the dots, so hovering/clicking a dot reaches the dot,
- * while dragging on empty space draws the 2D brush.
+ * Visão B - Gráfico de Dispersão Contínua.
+ * X = semanas de estoque global, Y = preço por GB (escala log), raio = capacidade (GB), cor = geração.
+ * Ordem das camadas: zona crítica, eixos, brush 2D, círculos e setas de trajetória (pointer-events: none).
  */
-import { state, GEN_COLORS } from "./state.js";
-import { mountSvg, showTooltip, hideTooltip, kitTooltip } from "./common.js";
+import { state, GEN_COLORS, CRITICAL_WEEKS } from "./state.js";
+import { mountSvg, showTooltip, hideTooltip, kitTooltip, ptBR, fmtNum } from "./common.js";
 
 const MARGIN = { top: 24, right: 16, bottom: 38, left: 54 };
-const CRITICAL_WEEKS = 8;
 
 export function initScatter(container) {
   let update = () => {};
@@ -18,46 +15,66 @@ export function initScatter(container) {
   mountSvg(container, (svg, W, H) => {
     const w = W - MARGIN.left - MARGIN.right;
     const h = H - MARGIN.top - MARGIN.bottom;
+    if (w <= 40 || h <= 40) return;
+
     const g = svg.append("g").attr("transform", `translate(${MARGIN.left},${MARGIN.top})`);
 
     const x = d3.scaleLinear().domain([0, 16]).range([0, w]);
     const [pMin, pMax] = d3.extent(state.data, (d) => d.price_per_gb);
-    const y = d3.scaleLog().domain([pMin * 0.8, pMax * 1.25]).range([h, 0]); // small margin so dots are not cut
+    const y = d3.scaleLog().domain([pMin * 0.8, pMax * 1.25]).range([h, 0]);
     const r = d3.scaleSqrt().domain([8, 512]).range([4, 11]);
 
-    // Scarcity zone (< 8 weeks) and dashed threshold line
     g.append("rect").attr("class", "critical-zone").attr("width", x(CRITICAL_WEEKS)).attr("height", h);
-    g.append("line").attr("class", "critical-line")
-      .attr("x1", x(CRITICAL_WEEKS)).attr("x2", x(CRITICAL_WEEKS)).attr("y1", -4).attr("y2", h);
-    g.append("text").attr("class", "critical-label")
-      .attr("x", x(CRITICAL_WEEKS) / 2).attr("y", -7).attr("text-anchor", "middle")
-      .text("⚠ Zona Crítica de Escassez (< 8 semanas)");
+    g.append("line")
+      .attr("class", "critical-line")
+      .attr("x1", x(CRITICAL_WEEKS))
+      .attr("x2", x(CRITICAL_WEEKS))
+      .attr("y1", -4)
+      .attr("y2", h);
+    g.append("text")
+      .attr("class", "critical-label")
+      .attr("x", x(CRITICAL_WEEKS) / 2)
+      .attr("y", -7)
+      .attr("text-anchor", "middle")
+      .text("Zona Crítica de Escassez (< 8 semanas)");
 
-    // Axes
-    g.append("g").attr("class", "axis").attr("transform", `translate(0,${h})`).call(d3.axisBottom(x).ticks(8));
-    g.append("g").attr("class", "axis").call(d3.axisLeft(y).ticks(6, "~g"));
-    g.append("text").attr("class", "axis-title").attr("x", w / 2).attr("y", h + 34)
-      .attr("text-anchor", "middle").text("Semanas de Estoque Global");
-    g.append("text").attr("class", "axis-title").attr("transform", "rotate(-90)")
-      .attr("x", -h / 2).attr("y", -40).attr("text-anchor", "middle").text("Preço por GB (US$, escala log)");
+    const logFilterY = y.tickFormat(6, "~g");
+    g.append("g")
+      .attr("class", "axis")
+      .attr("transform", `translate(0,${h})`)
+      .call(d3.axisBottom(x).ticks(8).tickFormat(fmtNum(0)));
+    g.append("g")
+      .attr("class", "axis")
+      .call(d3.axisLeft(y).ticks(6).tickFormat((d) => (logFilterY(d) ? ptBR.format(",~g")(d) : "")));
+    g.append("text")
+      .attr("class", "axis-title")
+      .attr("x", w / 2)
+      .attr("y", h + 32)
+      .attr("text-anchor", "middle")
+      .text("Semanas de Estoque Global");
+    g.append("text")
+      .attr("class", "axis-title")
+      .attr("transform", "rotate(-90)")
+      .attr("x", -h / 2)
+      .attr("y", -40)
+      .attr("text-anchor", "middle")
+      .text("Preço por GB (US$, escala log)");
 
-    // 2D brush, drawn BEFORE the dots so it stays underneath them
     const brush = d3
       .brush()
       .extent([[0, 0], [w, h]])
       .on("brush end", ({ selection, sourceEvent }) => {
-        if (!sourceEvent) return; // ignore programmatic moves
+        if (!sourceEvent) return;
         if (!selection) return state.setBox(null);
         const [[x0, y0], [x1, y1]] = selection;
         state.setBox({ x: [x.invert(x0), x.invert(x1)], y: [y.invert(y1), y.invert(y0)] });
       });
     const brushG = g.append("g").attr("class", "brush").call(brush);
-    if (state.box) { // keep the brush after a window resize
+    if (state.box) {
       const { x: bx, y: by } = state.box;
       brushG.call(brush.move, [[x(bx[0]), y(by[1])], [x(bx[1]), y(by[0])]]);
     }
 
-    // Dots on top. Big circles first so the small ones stay visible on top of them.
     const dots = g
       .append("g")
       .attr("class", "dots")
@@ -80,9 +97,8 @@ export function initScatter(container) {
       })
       .on("click", (_, d) => state.togglePin(d.kit_id));
 
-    // Temporal trajectory overlay (2024 -> 2026 median vector per generation)
     const defs = svg.append("defs");
-    Object.entries(GEN_COLORS).forEach(([gen, color], i) => {
+    Object.entries(GEN_COLORS).forEach(([, color], i) => {
       defs
         .append("marker")
         .attr("id", `sc-arrow-${i}`)
@@ -98,7 +114,7 @@ export function initScatter(container) {
     });
 
     const gens = Object.keys(GEN_COLORS);
-    const trajG = g.append("g").attr("class", "sc-trajectories");
+    const trajG = g.append("g").attr("class", "sc-trajectories").style("pointer-events", "none");
     const trajHalos = trajG.selectAll("path.sc-traj-halo").data(gens).join("path").attr("class", "sc-traj-halo");
     const trajPaths = trajG
       .selectAll("path.sc-traj")
@@ -113,7 +129,7 @@ export function initScatter(container) {
       .attr("x", w - 4)
       .attr("y", -7)
       .attr("text-anchor", "end")
-      .text("⟵ Fluxo 2024 → 2026 (queda de estoque)");
+      .text("Fluxo 2024 → 2026 (queda de estoque)");
 
     const trajPathOf = (gen, rows) => {
       const r24 = rows.filter((d) => d.generation === gen && d.timestamp.startsWith("2024"));
@@ -140,8 +156,9 @@ export function initScatter(container) {
         .attr("display", (gen) => (trajPathOf(gen, trajSubset) ? null : "none"))
         .attr("d", (gen) => trajPathOf(gen, trajSubset));
 
-      // "Limpar filtros" has to remove the brush rectangle too
-      if (!state.box && d3.brushSelection(brushG.node())) brushG.call(brush.move, null);
+      if (!state.box && d3.brushSelection(brushG.node())) {
+        brushG.call(brush.move, null);
+      }
       updateHover();
     };
 

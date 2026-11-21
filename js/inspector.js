@@ -1,7 +1,6 @@
 /**
- * Details card: visual kit inspector with inline micro-bars & price_status badge
- * when a kit is hovered/pinned, or a live cohort summary + K10 "Build Receipt"
- * cost comparison card when no individual kit is active.
+ * Painel de detalhes: exibe barras comparativas e tabela técnica do kit em foco
+ * (hover ou fixado por clique), ou o resumo estatístico dos kits selecionados.
  */
 import { state, GEN_COLORS, INFLATED, CRITICAL_WEEKS, genShort } from "./state.js";
 import { statusBadge, fmtNum, fmtPct } from "./common.js";
@@ -43,6 +42,8 @@ export function initInspector(container) {
       const medInv = d3.median(active, (r) => r.global_inventory_weeks);
       const medFab = d3.median(active, (r) => r.fab_utilization_rate);
       const medBw = d3.median(active, (r) => r.bandwidth_per_dollar);
+      const medUsd = d3.median(active, (r) => r.price_usd);
+      const medHbm = d3.median(active, (r) => r.gpu_hbm_trend_gb);
       const infShare = d3.mean(active, (r) => (r.price_status === INFLATED ? 1 : 0));
 
       const p24 = active.filter((r) => r.timestamp.startsWith("2024"));
@@ -51,11 +52,15 @@ export function initInspector(container) {
         p24.length && p26.length
           ? `${fmtNum(1)(d3.median(p26, (r) => r.price_per_gb) / d3.median(p24, (r) => r.price_per_gb))}×`
           : "—";
-
-      const kit24 = p24.length ? d3.median(p24, (r) => r.price_usd) : null;
-      const kit26 = p26.length ? d3.median(p26, (r) => r.price_usd) : null;
-      const ref = state.agg?.facts?.ref_kit || { label: "DDR5 32 GB Consumer", y2024: 242, y2026: 1112 };
       const invCrit = medInv < CRITICAL_WEEKS;
+      const medCap = d3.median(active, (r) => r.capacity_gb);
+      const medSpd = d3.median(active, (r) => r.speed_mts);
+      const medLat = d3.median(active, (r) => r.true_latency_ns);
+      const medPrem = d3.median(active, (r) => r.speed_premium_ratio);
+      const byGen = d3.rollup(active, (v) => v.length, (r) => genShort(r.generation));
+      const genText = ["DDR4", "DDR5", "DDR6"].map((g) => `${g}: ${byGen.get(g) || 0}`).join(" · ");
+      const nCons = active.filter((r) => r.market_segment === "Consumer").length;
+      const nEnt = active.length - nCons;
 
       root.html(`
         <div class="card-title" style="border-left-color:#2563eb">
@@ -63,29 +68,21 @@ export function initInspector(container) {
             <strong>Resumo da Seleção (${active.length} kits)</strong>
             <span class="status-badge ${infShare > 0.5 ? "inflated" : "normal"}">${fmtPct(0)(infShare)} inflado</span>
           </div>
-          <span>Passe o mouse ou clique em um kit (A, B ou F) para fixar 📌</span>
+          <span>Passe o mouse ou clique em um kit (A ou B) para fixar</span>
         </div>
         <div class="insp-gauges">
           ${metricBar("Preço Mediano / GB", `US$ ${fmtNum(2)(medPrice)}`, logRatio(medPrice, pMin, pMax), "#2563eb", `Salto 2024→2026: ${jump}`)}
-          ${metricBar("Estoque Global Med.", `${fmtNum(1)(medInv)} sem.`, medInv / 16, invCrit ? "#dc2626" : "#0d9488", invCrit ? "⚠ Abaixo do limite crítico (8 sem.)" : "Acima do limite crítico (8 sem.)")}
-          ${metricBar("Uso Mediano das Fabs", fmtPct(1)(medFab), (medFab - 0.5) / 0.5, "#6366f1")}
-          ${metricBar("Banda por US$ Med.", `${fmtNum(1)(medBw)} MB/s`, logRatio(medBw, bMin, bMax), "#0284c7")}
+          ${metricBar("Estoque Global Mediano", `${fmtNum(1)(medInv)} sem.`, medInv / 16, invCrit ? "#dc2626" : "#0d9488", invCrit ? "Abaixo do limite crítico (8 sem.)" : "Acima do limite crítico (8 sem.)")}
+          ${metricBar("Uso Mediano das Fabs", fmtPct(1)(medFab), (medFab - 0.5) / 0.5, "#6366f1", `HBM GPU med.: ${fmtNum(0)(medHbm)} GB`)}
+          ${metricBar("Banda Mediana / US$", `${fmtNum(1)(medBw)} MB/s/$`, logRatio(medBw, bMin, bMax), "#0284c7", `Preço total med.: US$ ${fmtNum(0)(medUsd)}`)}
         </div>
-        <div class="receipt-card">
-          <div class="receipt-head">🧾 Impacto no Bolso (Custo do Kit)</div>
-          <div class="receipt-row">
-            <span>${ref.label}</span>
-            <strong>US$ ${fmtNum(0)(ref.y2024)} → <em class="receipt-hi">US$ ${fmtNum(0)(ref.y2026)}</em> (+359%)</strong>
-          </div>
-          ${
-            kit24 != null && kit26 != null
-              ? `<div class="receipt-row">
-                   <span>Mediana na seleção (24→26)</span>
-                   <strong>US$ ${fmtNum(0)(kit24)} → <em class="receipt-hi">US$ ${fmtNum(0)(kit26)}</em></strong>
-                 </div>`
-              : ""
-          }
-        </div>`);
+        <table class="details-table">
+          <tr><td>Kits por geração</td><td>${genText}</td></tr>
+          <tr><td>Consumer · Enterprise</td><td>${nCons} · ${nEnt} kits</td></tr>
+          <tr><td>Capacidade · Vel. med.</td><td>${fmtNum(0)(medCap)} GB · ${fmtNum(0)(medSpd)} MT/s</td></tr>
+          <tr><td>Latência · Ágio med.</td><td>${fmtNum(1)(medLat)} ns · ${fmtNum(2)(medPrem)}×</td></tr>
+          <tr><td>Salto mediano 24→26</td><td>${jump} (US$/GB)</td></tr>
+        </table>`);
       return;
     }
 
@@ -99,13 +96,13 @@ export function initInspector(container) {
           <strong>${d.model_name}</strong>
           ${statusBadge(d.price_status)}
         </div>
-        <span><b style="color:${genColor}">${genShort(d.generation)}</b> · ${d.timestamp}${pinned ? " · 📌 fixado" : ""}</span>
+        <span><b style="color:${genColor}">${genShort(d.generation)}</b> · ${d.timestamp}${pinned ? " · fixado" : ""}</span>
       </div>
       <div class="insp-gauges">
         ${metricBar("Preço por GB", `US$ ${fmtNum(2)(d.price_per_gb)}`, logRatio(d.price_per_gb, pMin, pMax), genColor, `Total kit: US$ ${fmtNum(2)(d.price_usd)} · Ágio: ${fmtNum(2)(d.speed_premium_ratio)}×`)}
-        ${metricBar("Estoque Global", `${fmtNum(1)(d.global_inventory_weeks)} sem.`, d.global_inventory_weeks / 16, invCrit ? "#dc2626" : "#0d9488", invCrit ? "⚠ Zona Crítica (< 8 semanas)" : "Estoque normal (≥ 8 semanas)")}
+        ${metricBar("Estoque Global", `${fmtNum(1)(d.global_inventory_weeks)} sem.`, d.global_inventory_weeks / 16, invCrit ? "#dc2626" : "#0d9488", invCrit ? "Zona Crítica (< 8 semanas)" : "Estoque normal (≥ 8 semanas)")}
         ${metricBar("Uso das Fabs", fmtPct(1)(d.fab_utilization_rate), (d.fab_utilization_rate - 0.5) / 0.5, "#6366f1", `Demanda HBM GPU: ${fmtNum(0)(d.gpu_hbm_trend_gb)} GB`)}
-        ${metricBar("Banda por US$", `${fmtNum(1)(d.bandwidth_per_dollar)} MB/s`, logRatio(d.bandwidth_per_dollar, bMin, bMax), "#0284c7")}
+        ${metricBar("Banda por US$", `${fmtNum(1)(d.bandwidth_per_dollar)} MB/s/$`, logRatio(d.bandwidth_per_dollar, bMin, bMax), "#0284c7")}
       </div>
       <table class="details-table">
         <tr><td>ID · Marca</td><td>${d.kit_id} · ${d.brand}</td></tr>

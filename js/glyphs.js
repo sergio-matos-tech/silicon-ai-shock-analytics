@@ -1,24 +1,9 @@
 /**
- * View G - K5 "Market Health" Star Glyphs (2024 Baseline vs. 2026 / Active Selection).
- *
- * Metaphor:
- *   Multidimensional star/radar glyphs (6 cohorts = 3 Generations × 2 Market Segments).
- *   Five normalized radial axes (0..1):
- *     - Top / Right (Crisis stress): Preço/GB (log), Ágio Vel. (×), Uso Fabs (%)
- *     - Bottom-Left / Top-Left (Market health): Estoque (sem.), Banda/US$ (log)
- *   The dashed outline shows the 2024 pre-crisis shape; the filled polygon shows the
- *   2026 peak (or active time selection), revealing how every segment deforms under the shock.
- *
- * Interaction:
- *   Click any glyph card to filter the entire dashboard by (generation, market_segment).
+ * Visão D - Glifos Estelares (Star Glyphs) por Geração e Segmento.
+ * Grade 3x2 comparando o perfil multivariado de 2024 (contorno tracejado)
+ * contra 2026 ou a seleção filtrada (polígono preenchido) em 5 eixos normalizados.
  */
-import {
-  state,
-  GEN_COLORS,
-  SEGMENTS,
-  genShort,
-  segShort,
-} from "./state.js";
+import { state, GEN_COLORS, SEGMENTS, genShort, segShort, halfLabel } from "./state.js";
 import { mountSvg, showTooltip, hideTooltip, fmtNum, fmtPct } from "./common.js";
 
 const AXES = [
@@ -58,7 +43,7 @@ export function initGlyphs(container) {
     const cellH = availH / rows;
     const maxR = Math.max(15, Math.min(cellW * 0.27, (cellH - 36) * 0.36));
 
-    // Normalization scales [0.12 .. 1.0] per axis across the full dataset
+    // Normaliza cada eixo no intervalo [0.14, 1.0] usando limites globais da base
     const scales = {};
     for (const a of AXES) {
       const ext = d3.extent(state.data, (d) => d[a.key]);
@@ -89,24 +74,16 @@ export function initGlyphs(container) {
       return out;
     };
 
-    // Precompute 2024 baseline per group
     const base24Map = new Map();
     const full26Map = new Map();
     for (const grp of GROUPS) {
       const gRows = state.data.filter(
         (d) => d.generation === grp.generation && d.market_segment === grp.segment
       );
-      base24Map.set(
-        grp.id,
-        summarize(gRows.filter((d) => d.timestamp.startsWith("2024")))
-      );
-      full26Map.set(
-        grp.id,
-        summarize(gRows.filter((d) => d.timestamp.startsWith("2026")))
-      );
+      base24Map.set(grp.id, summarize(gRows.filter((d) => d.timestamp.startsWith("2024"))));
+      full26Map.set(grp.id, summarize(gRows.filter((d) => d.timestamp.startsWith("2026"))));
     }
 
-    // Top legend bar
     const legG = svg.append("g").attr("transform", "translate(10, 4)");
     legG
       .append("line")
@@ -119,12 +96,12 @@ export function initGlyphs(container) {
       .append("text")
       .attr("x", 20)
       .attr("y", 10)
-      .attr("class", "wafer-leg-txt")
+      .attr("class", "legend-text")
       .text("2024 (Pré-crise)");
 
     legG
       .append("rect")
-      .attr("x", 112)
+      .attr("x", 114)
       .attr("y", 2)
       .attr("width", 12)
       .attr("height", 9)
@@ -135,10 +112,10 @@ export function initGlyphs(container) {
       .attr("stroke-width", 1.5);
     const activeLegTxt = legG
       .append("text")
-      .attr("x", 128)
+      .attr("x", 130)
       .attr("y", 10)
-      .attr("class", "wafer-leg-txt")
-      .text("2026 (Pico da crise)");
+      .attr("class", "legend-text")
+      .text("2026 (Pico)");
 
     const gridG = svg.append("g").attr("transform", `translate(${padX}, ${topBarH + padY})`);
 
@@ -154,7 +131,6 @@ export function initGlyphs(container) {
       .style("cursor", "pointer")
       .on("click", (_, grp) => state.toggleGroup(grp.generation, grp.segment));
 
-    // Card background
     cards
       .append("rect")
       .attr("class", "glyph-card-bg")
@@ -164,7 +140,6 @@ export function initGlyphs(container) {
       .attr("height", cellH - 3)
       .attr("rx", 6);
 
-    // Card header (Generation + Segment + multiplier badge) at top corners
     const headY = -cellH / 2 + 13;
     cards
       .append("text")
@@ -181,19 +156,13 @@ export function initGlyphs(container) {
       .attr("y", headY)
       .attr("text-anchor", "end");
 
-    // Shift the radar center downward so the top "$/GB" vertex never touches the card header
     const radarG = cards.append("g").attr("transform", "translate(0, 10)");
 
-    // Concentric radar web rings (0.5 and 1.0)
     [0.5, 1.0].forEach((level) => {
       const ringPts = AXES.map((_, i) => pointOf(i, level).join(",")).join(" ");
-      radarG
-        .append("polygon")
-        .attr("points", ringPts)
-        .attr("class", "glyph-web-ring");
+      radarG.append("polygon").attr("points", ringPts).attr("class", "glyph-web-ring");
     });
 
-    // Radial spokes & mini axis labels (anchored outward so labels never cross into the web)
     AXES.forEach((a, i) => {
       const [sx, sy] = pointOf(i, 1.0);
       const ang = angleOf(i);
@@ -218,20 +187,17 @@ export function initGlyphs(container) {
         .text(a.short);
     });
 
-    // 2024 baseline polygon (dashed outline)
     radarG
       .append("polygon")
       .attr("class", "glyph-poly-base")
       .attr("points", (grp) => polyPoints(base24Map.get(grp.id)));
 
-    // Active / 2026 polygon (filled in generation color)
     const activePolys = radarG
       .append("polygon")
       .attr("class", "glyph-poly-active")
       .attr("fill", (grp) => GEN_COLORS[grp.generation])
       .attr("stroke", (grp) => GEN_COLORS[grp.generation]);
 
-    // Vertex dots on active polygon
     const vertexGroups = radarG.append("g").attr("class", "glyph-vertices");
 
     let activeStatsMap = new Map();
@@ -249,34 +215,24 @@ export function initGlyphs(container) {
           event,
           `<div class="tip-title">${grp.generation} · ${grp.segment}</div>
            <div class="tip-row"><span>Salto Preço/GB</span><span><b>${mult}</b></span></div>
-           ${rowsHtml}
-           <div class="tip-foot"><span class="tip-hint">Clique para filtrar esta geração e segmento</span></div>`
+           ${rowsHtml}`
         );
       })
       .on("mouseleave", hideTooltip);
 
     update = () => {
-      const hasTimeOrOtherFilter =
-        state.quarter !== null ||
-        state.half !== null ||
+      const hasRangeOrCellFilter =
         state.cell !== null ||
-        state.usage !== null ||
         state.box !== null ||
         Object.keys(state.pcp).length > 0;
 
       activeLegTxt.text(
-        state.quarter
-          ? `Período (${state.quarter})`
-          : state.half
-          ? `Período (${state.half})`
-          : hasTimeOrOtherFilter
-          ? "Seleção filtrada"
-          : "2026 (Pico da crise)"
+        state.cell ? `Período (${halfLabel(state.cell.half)})` : hasRangeOrCellFilter ? "Seleção filtrada" : "2026 (Pico)"
       );
 
       activeStatsMap = new Map();
       for (const grp of GROUPS) {
-        if (!hasTimeOrOtherFilter) {
+        if (!hasRangeOrCellFilter) {
           activeStatsMap.set(grp.id, full26Map.get(grp.id));
         } else {
           const matching = state.data.filter(

@@ -1,20 +1,21 @@
 /**
- * View A - Parallel Coordinates Plot.
- * One polyline per kit across 6 axes. Brushing an axis filters a value range.
+ * Visão A - Coordenadas Paralelas.
+ * Uma polilinha por kit cruzando 6 eixos verticais, com linhas de mediana por geração
+ * e filtros d3.brushY independentes em cada eixo.
  */
 import { state, GEN_COLORS } from "./state.js";
-import { mountSvg, showTooltip, hideTooltip, kitTooltip } from "./common.js";
+import { mountSvg, showTooltip, hideTooltip, kitTooltip, ptBR, fmtNum, fmtPct } from "./common.js";
 
 const AXES = [
-  { key: "fab_utilization_rate", label: "Taxa de Uso das Fabs (%)", format: d3.format(".0%") },
-  { key: "global_inventory_weeks", label: "Estoque Global (semanas)", format: d3.format(".0f") },
-  { key: "speed_mts", label: "Velocidade (MT/s)", format: d3.format(",.0f") },
-  { key: "true_latency_ns", label: "Latência Real (ns)", format: d3.format(".0f") },
+  { key: "fab_utilization_rate", label: "Taxa de Uso das Fabs (%)", format: fmtPct(0) },
+  { key: "global_inventory_weeks", label: "Estoque Global (semanas)", format: fmtNum(0) },
+  { key: "speed_mts", label: "Velocidade (MT/s)", format: fmtNum(0) },
+  { key: "true_latency_ns", label: "Latência Real (ns)", format: fmtNum(0) },
   { key: "price_per_gb", label: "Preço (US$/GB)", log: true },
-  { key: "bandwidth_per_dollar", label: "Largura de Banda por US$", log: true },
+  { key: "bandwidth_per_dollar", label: "Banda / US$ (MB/s)", log: true },
 ];
 
-const MARGIN = { top: 40, right: 90, bottom: 14, left: 90 }; // room for the first/last axis titles
+const MARGIN = { top: 36, right: 86, bottom: 16, left: 86 };
 
 export function initPCP(container) {
   let update = () => {};
@@ -23,9 +24,11 @@ export function initPCP(container) {
   mountSvg(container, (svg, W, H) => {
     const w = W - MARGIN.left - MARGIN.right;
     const h = H - MARGIN.top - MARGIN.bottom;
+    if (w <= 40 || h <= 40) return;
+
     const g = svg.append("g").attr("transform", `translate(${MARGIN.left},${MARGIN.top})`);
 
-    // One x position per axis, one y scale per axis (log for the two skewed ones)
+    // Escala logarítmica nos dois últimos eixos devido à assimetria de preços e banda/US$
     const x = d3.scalePoint().domain(AXES.map((a) => a.key)).range([0, w]);
     const y = {};
     for (const a of AXES) {
@@ -38,7 +41,6 @@ export function initPCP(container) {
     const line = d3.line();
     const pathOf = (d) => line(AXES.map((a) => [x(a.key), y[a.key](d[a.key])]));
 
-    // Visible lines (drawn first, underneath the median backbones and axes) ...
     const lines = g
       .append("g")
       .attr("class", "pcp-lines")
@@ -49,7 +51,6 @@ export function initPCP(container) {
       .attr("d", pathOf)
       .attr("stroke", (d) => GEN_COLORS[d.generation]);
 
-    // Bold generation median "backbone" polylines (halo + colored stroke) for visual storytelling
     const gens = Object.keys(GEN_COLORS);
     const backboneG = g.append("g").attr("class", "pcp-backbones");
     const backboneHalos = backboneG
@@ -64,7 +65,6 @@ export function initPCP(container) {
       .attr("class", "pcp-backbone")
       .attr("stroke", (gen) => GEN_COLORS[gen]);
 
-    // ... and invisible, thicker copies that catch the mouse between axes
     const hits = g
       .append("g")
       .attr("class", "pcp-hits")
@@ -84,22 +84,31 @@ export function initPCP(container) {
       })
       .on("click", (_, d) => state.togglePin(d.kit_id));
 
-    // Axes and their 24px-wide vertical brush strips sit on top of the polylines
     const axisG = g
       .selectAll(".axis")
       .data(AXES)
       .join("g")
       .attr("class", "axis")
       .attr("transform", (a) => `translate(${x(a.key)},0)`);
+
     axisG.each(function (a) {
       const axis = d3.axisLeft(y[a.key]);
-      if (a.log) axis.ticks(5, "~g");
-      else axis.ticks(6).tickFormat(a.format);
+      if (a.log) {
+        const logFilter = y[a.key].tickFormat(5, "~g");
+        axis.ticks(5).tickFormat((d) => (logFilter(d) ? ptBR.format(",~g")(d) : ""));
+      } else {
+        axis.ticks(6).tickFormat(a.format);
+      }
       d3.select(this).call(axis);
     });
-    axisG.append("text").attr("class", "axis-title").attr("y", -14).attr("text-anchor", "middle").text((a) => a.label);
 
-    // One vertical brush per axis (width: 24px centered on each axis), on top of the polylines
+    axisG
+      .append("text")
+      .attr("class", "axis-title")
+      .attr("y", -12)
+      .attr("text-anchor", "middle")
+      .text((a) => a.label);
+
     const brushes = {};
     const brushG = axisG
       .append("g")
@@ -109,22 +118,23 @@ export function initPCP(container) {
           .brushY()
           .extent([[-12, 0], [12, h]])
           .on("brush end", ({ selection, sourceEvent }) => {
-            if (!sourceEvent) return; // ignore programmatic moves
+            if (!sourceEvent) return;
             if (!selection) state.setPcp(a.key, null);
             else state.setPcp(a.key, [y[a.key].invert(selection[1]), y[a.key].invert(selection[0])]);
           });
         d3.select(this).call(brushes[a.key]);
-        const range = state.pcp[a.key]; // keep the brush after a window resize
-        if (range) d3.select(this).call(brushes[a.key].move, [y[a.key](range[1]), y[a.key](range[0])]);
+        const range = state.pcp[a.key];
+        if (range) {
+          d3.select(this).call(brushes[a.key].move, [y[a.key](range[1]), y[a.key](range[0])]);
+        }
       });
 
     update = () => {
       const on = (d) => state.selected.has(d.kit_id);
       lines.classed("out", (d) => !on(d));
       hits.classed("out", (d) => !on(d));
-      lines.filter(on).raise(); // selected lines above the grey context lines
+      lines.filter(on).raise();
 
-      // Update median backbone per generation from currently selected kits
       const activeByGen = d3.group(state.data.filter(on), (d) => d.generation);
       const medianPath = (gen) => {
         const rows = activeByGen.get(gen);
@@ -139,8 +149,13 @@ export function initPCP(container) {
         .attr("d", medianPath);
 
       brushG.each(function (a) {
-        // a "Limpar filtros" reset has to remove the brush rectangles too
-        if (!state.pcp[a.key] && d3.brushSelection(this)) d3.select(this).call(brushes[a.key].move, null);
+        const range = state.pcp[a.key];
+        const sel = d3.brushSelection(this);
+        if (!range && sel) {
+          d3.select(this).call(brushes[a.key].move, null);
+        } else if (range && !sel) {
+          d3.select(this).call(brushes[a.key].move, [y[a.key](range[1]), y[a.key](range[0])]);
+        }
       });
       updateHover();
     };
