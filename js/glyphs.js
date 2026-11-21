@@ -11,7 +11,7 @@ const AXES = [
   { key: "speed_premium_ratio", short: "Ágio", label: "Ágio Veloc.", log: false, fmt: (v) => `${fmtNum(1)(v)}×` },
   { key: "fab_utilization_rate", short: "Fabs", label: "Uso das Fabs", log: false, fmt: (v) => fmtPct(0)(v) },
   { key: "global_inventory_weeks", short: "Estq", label: "Estoque Global", log: false, fmt: (v) => `${fmtNum(1)(v)}s` },
-  { key: "bandwidth_per_dollar", short: "B/$", label: "Banda / US$", log: true, fmt: (v) => `${fmtNum(1)(v)}` },
+  { key: "bandwidth_per_dollar", short: "B/$", label: "Banda / US$", log: true, fmt: (v) => `${fmtNum(1)(v)} MB/s/$` },
 ];
 
 const GROUPS = SEGMENTS.flatMap((segment, row) =>
