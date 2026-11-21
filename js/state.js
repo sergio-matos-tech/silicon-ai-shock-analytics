@@ -95,17 +95,24 @@ export const state = {
 
   toggleCell(cell) {
     const same = this.cell && Object.keys(cell).every((k) => this.cell[k] === cell[k]);
+    this.gen = null;
+    this.segment = null;
     this.cell = same ? null : cell;
     this.refresh();
   },
 
   toggleGen(gen) {
-    this.gen = this.gen === gen ? null : gen;
+    const same = this.gen === gen || (this.gen === null && this.cell?.generation === gen);
+    this.cell = null;
+    this.gen = same ? null : gen;
     this.refresh();
   },
 
   toggleGroup(gen, segment) {
-    const same = this.gen === gen && this.segment === segment;
+    const same =
+      (this.gen === gen && this.segment === segment) ||
+      (this.gen === null && this.cell?.generation === gen && this.cell?.market_segment === segment);
+    this.cell = null;
     this.gen = same ? null : gen;
     this.segment = same ? null : segment;
     this.refresh();
