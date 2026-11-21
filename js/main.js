@@ -1,15 +1,10 @@
-import { state, GEN_COLORS, genShort, segShort, quarterLabel } from "./state.js";
-import { initKPIs } from "./kpi.js";
-import { initClock } from "./clock.js";
-import { initWafer } from "./wafer.js";
-import { initGlyphs } from "./glyphs.js";
+import { state, GEN_COLORS, genShort, segShort, halfLabel } from "./state.js";
 import { initPCP } from "./pcp.js";
 import { initScatter } from "./scatter.js";
 import { initHeatmap } from "./heatmap.js";
-import { initDumbbell } from "./dumbbell.js";
+import { initGlyphs } from "./glyphs.js";
 import { initInspector } from "./inspector.js";
 
-// Interactive generation legend (click to filter by generation)
 const legendItems = d3
   .select("#legend")
   .selectAll("span")
@@ -19,19 +14,15 @@ const legendItems = d3
   .html(([name, color]) => `<i style="background:${color}"></i>${genShort(name)}`)
   .on("click", (_, [name]) => state.toggleGen(name));
 
-Promise.all([d3.json("data/processed_data.json"), d3.json("data/aggregates.json")])
-  .then(([data, agg]) => {
-    state.init(data, agg);
+d3.json("data/processed_data.json")
+  .then((data) => {
+    state.init(data);
 
-    initKPIs(document.querySelector("#kpi-strip"));
-    initClock(document.querySelector("#view-timeline"));
-    initWafer(document.querySelector("#view-indexed"));
-    initGlyphs(document.querySelector("#view-value"));
     initPCP(document.querySelector("#view-pcp"));
     initInspector(document.querySelector("#details"));
     initScatter(document.querySelector("#view-scatter"));
     initHeatmap(document.querySelector("#view-heatmap"));
-    initDumbbell(document.querySelector("#view-dumbbell"));
+    initGlyphs(document.querySelector("#view-glyphs"));
 
     const counter = d3.select("#count");
     const chipsBox = d3.select("#active-filters");
@@ -51,20 +42,11 @@ Promise.all([d3.json("data/processed_data.json"), d3.json("data/aggregates.json"
           },
         });
       }
-      if (state.quarter) {
-        chips.push({ label: quarterLabel(state.quarter), clear: () => state.setQuarter(null) });
-      }
-      if (state.half) {
-        chips.push({ label: state.half, clear: () => state.toggleHalf(state.half) });
-      }
       if (state.cell) {
         chips.push({
-          label: `${genShort(state.cell.generation)} · ${state.cell.half}`,
+          label: `${genShort(state.cell.generation)} · ${halfLabel(state.cell.half)}`,
           clear: () => state.toggleCell(state.cell),
         });
-      }
-      if (state.usage) {
-        chips.push({ label: state.usage, clear: () => state.toggleUsage(state.usage) });
       }
       if (state.box) {
         chips.push({ label: "Janela B", clear: () => state.setBox(null) });
@@ -95,11 +77,12 @@ Promise.all([d3.json("data/processed_data.json"), d3.json("data/aggregates.json"
         .classed("dimmed", ([name]) => activeGen !== null && name !== activeGen);
       renderChips();
     };
+
     state.on("filter", updateHeader);
     state.on("hover", updateHeader);
     updateHeader();
   })
   .catch((err) => {
     console.error(err);
-    d3.select("#count").text("Erro ao carregar dados. Sirva via HTTP (python -m http.server).");
+    d3.select("#count").text("Erro ao carregar dados. Abra via servidor HTTP (python -m http.server).");
   });

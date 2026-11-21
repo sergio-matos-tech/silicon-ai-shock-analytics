@@ -1,43 +1,41 @@
 :root {
-  --bg: #e2e8f0;
+  --bg: #e8eef5;
   --surface: #ffffff;
-  --surface-alt: #f8fafc;
   --border: #cbd5e1;
-  --border-light: #e2e8f0;
   --text: #0f172a;
   --muted: #475569;
-  --accent: #2563eb;
-  --danger: #dc2626;
-  --font: "Inter", "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+  --font: "Segoe UI", -apple-system, Arial, sans-serif;
 }
 
-* { box-sizing: border-box; }
+* {
+  box-sizing: border-box;
+}
 
-html, body { height: 100%; }
+html,
+body {
+  height: 100%;
+}
 
 body {
   margin: 0;
   display: grid;
-  grid-template-rows: auto auto auto 1fr;
+  grid-template-rows: auto 1fr;
   height: 100vh;
   overflow: hidden;
-  background: radial-gradient(circle at 50% 0%, #f1f5f9 0%, #dfe7f0 100%);
+  background: var(--bg);
   color: var(--text);
   font: 12px/1.35 var(--font);
 }
 
-/* ---------- Command-Center Topbar ---------- */
+/* ---------- Cabeçalho ---------- */
 .topbar {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 6px 14px;
-  background: linear-gradient(90deg, #0f172a 0%, #1e293b 60%, #0f172a 100%);
+  gap: 14px;
+  padding: 7px 14px;
+  background: #0f172a;
   color: #f8fafc;
   border-bottom: 1px solid #334155;
-  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.22);
-  z-index: 5;
-  flex-wrap: wrap;
 }
 
 .brand-block {
@@ -45,22 +43,22 @@ body {
   align-items: center;
   gap: 8px;
 }
+
 .brand-dot {
-  width: 9px;
-  height: 9px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
   background: #ef4444;
-  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.25);
-  flex-shrink: 0;
 }
+
 .topbar h1 {
   margin: 0;
   font-size: 15px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
+  font-weight: 700;
   color: #ffffff;
   white-space: nowrap;
 }
+
 .topbar h1 small {
   font-size: 11.5px;
   font-weight: 400;
@@ -68,7 +66,6 @@ body {
   margin-left: 6px;
 }
 
-/* Interactive generation legend */
 .legend {
   display: inline-flex;
   gap: 6px;
@@ -79,6 +76,7 @@ body {
   font-size: 11.5px;
   color: #e2e8f0;
 }
+
 .legend-item {
   display: inline-flex;
   align-items: center;
@@ -86,21 +84,27 @@ body {
   border-radius: 999px;
   cursor: pointer;
   font-weight: 600;
-  transition: all 0.15s ease;
 }
-.legend-item:hover { background: rgba(255, 255, 255, 0.12); }
+
+.legend-item:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
 .legend-item.active {
   background: rgba(255, 255, 255, 0.2);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.45);
 }
-.legend-item.dimmed { opacity: 0.35; }
+
+.legend-item.dimmed {
+  opacity: 0.35;
+}
+
 .legend i {
   display: inline-block;
   width: 9px;
   height: 9px;
   border-radius: 50%;
   margin-right: 5px;
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35);
 }
 
 .topbar-right {
@@ -109,7 +113,13 @@ body {
   align-items: center;
   gap: 8px;
 }
-.filter-chips { display: flex; gap: 4px; flex-wrap: wrap; }
+
+.filter-chips {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
 .filter-chip {
   padding: 2px 8px;
   border: 1px solid #60a5fa;
@@ -119,7 +129,12 @@ body {
   font: 600 11px/1.2 var(--font);
   cursor: pointer;
 }
-.filter-chip:hover { background: rgba(37, 99, 235, 0.45); color: #fff; }
+
+.filter-chip:hover {
+  background: rgba(37, 99, 235, 0.45);
+  color: #ffffff;
+}
+
 .kit-counter {
   padding: 2px 8px;
   border-radius: 5px;
@@ -129,6 +144,7 @@ body {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+
 #btn-reset {
   padding: 3px 10px;
   border: 1px solid #ef4444;
@@ -137,9 +153,12 @@ body {
   color: #ffffff;
   font: 600 11px/1.2 var(--font);
   cursor: pointer;
-  transition: all 0.15s;
 }
-#btn-reset:hover:not(:disabled) { background: #b91c1c; }
+
+#btn-reset:hover:not(:disabled) {
+  background: #b91c1c;
+}
+
 #btn-reset:disabled {
   border-color: #334155;
   background: rgba(255, 255, 255, 0.05);
@@ -147,176 +166,42 @@ body {
   cursor: default;
 }
 
-/* ---------- Guided Narrative Banner ---------- */
-.story-banner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  padding: 5px 14px;
-  background: linear-gradient(90deg, #eff6ff 0%, #f8fafc 60%, #eef2ff 100%);
-  border-bottom: 1px solid #bfdbfe;
-  color: #1e293b;
-}
-.story-banner-body {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  min-width: 0;
-  flex-wrap: wrap;
-}
-.story-banner-title {
-  font-size: 12px;
-  font-weight: 800;
-  color: #1e3a8a;
-  white-space: nowrap;
-}
-.story-banner-text {
-  font-size: 11.5px;
-  color: #334155;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.story-banner-controls {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-shrink: 0;
-}
-.story-banner-tag {
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: #dbeafe;
-  border: 1px solid #93c5fd;
-  color: #1d4ed8;
-  font: 700 10.5px/1.2 var(--font);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-/* ---------- K0. Vital Signs KPI Strip ---------- */
-.kpi-strip {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 8px;
-  padding: 7px 10px 3px;
-}
-.kpi-card {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding: 6px 10px 5px;
-  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
-  border: 1px solid var(--border);
-  border-top: 3px solid #64748b;
-  border-radius: 8px;
-  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
-  cursor: pointer;
-  transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
-}
-.kpi-card.tone-danger { border-top-color: #dc2626; }
-.kpi-card.tone-warning { border-top-color: #d97706; }
-.kpi-card.tone-info { border-top-color: #4f46e5; }
-.kpi-card:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 5px 14px rgba(15, 23, 42, 0.1);
-}
-.kpi-card.lens-active {
-  background: linear-gradient(180deg, #eff6ff 0%, #dbeafe 100%);
-  border-color: #2563eb;
-  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.25);
-}
-.kpi-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 4px;
-}
-.kpi-title {
-  font-size: 10.5px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.02em;
-  color: #475569;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.kpi-lens {
-  padding: 1px 5px;
-  border-radius: 4px;
-  background: #f1f5f9;
-  color: #64748b;
-  font-size: 9.5px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-.kpi-card.lens-active .kpi-lens {
-  background: #1d4ed8;
-  color: #ffffff;
-}
-.kpi-body {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  margin: 2px 0 1px;
-}
-.kpi-numbers { min-width: 0; }
-.kpi-value {
-  font-size: 16px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  color: #0f172a;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.kpi-delta {
-  font-size: 10.5px;
-  font-weight: 700;
-  color: #b91c1c;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.kpi-card.tone-info .kpi-delta { color: #3730a3; }
-.kpi-spark {
-  width: 96px;
-  height: 32px;
-  flex-shrink: 0;
-}
-.kpi-spark svg { width: 100%; height: 100%; overflow: visible; }
-.kpi-sub {
-  font-size: 10px;
-  color: #64748b;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-/* ---------- Main 20-Column Dashboard Grid (Narrativa Layout) ---------- */
+/* ---------- Grid Principal (2 linhas, 20 colunas) ---------- */
 .dashboard {
   display: grid;
   grid-template-columns: repeat(20, minmax(0, 1fr));
-  grid-template-rows: repeat(3, minmax(232px, 1fr));
+  grid-template-rows: minmax(250px, 48fr) minmax(260px, 52fr);
   gap: 8px;
-  padding: 5px 10px 8px;
+  padding: 8px;
   min-height: 0;
   overflow-y: auto;
 }
 
-/* Row 1: Narrative overview (E · Clock & Reservoir, F · Wafer Maps, G · Star Glyphs)
-   Row 2: Multidimensional Explorer (A · Parallel Coordinates + ★ Inspector & Receipt)
-   Row 3: Supply, Temporal & Workload Breakdown (B · Scatter, C · Heatmap, D · Dumbbell) */
-.panel-timeline { grid-column: 1 / 8;  grid-row: 1; }
-.panel-indexed  { grid-column: 8 / 15; grid-row: 1; }
-.panel-value    { grid-column: 15 / 21; grid-row: 1; }
-.panel-pcp      { grid-column: 1 / 16; grid-row: 2; }
-.panel-details  { grid-column: 16 / 21; grid-row: 2; }
-.panel-scatter  { grid-column: 1 / 8;  grid-row: 3; }
-.panel-heatmap  { grid-column: 8 / 15; grid-row: 3; }
-.panel-dumbbell { grid-column: 15 / 21; grid-row: 3; }
+.panel-pcp {
+  grid-column: 1 / 15;
+  grid-row: 1;
+}
 
-/* ---------- Panel Card Surfaces ---------- */
+.panel-details {
+  grid-column: 15 / 21;
+  grid-row: 1;
+}
+
+.panel-scatter {
+  grid-column: 1 / 8;
+  grid-row: 2;
+}
+
+.panel-heatmap {
+  grid-column: 8 / 15;
+  grid-row: 2;
+}
+
+.panel-glyphs {
+  grid-column: 15 / 21;
+  grid-row: 2;
+}
+
 .panel {
   display: flex;
   flex-direction: column;
@@ -324,13 +209,11 @@ body {
   min-height: 0;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 9px;
-  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.04);
+  border-radius: 8px;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
   overflow: hidden;
 }
-.panel-timeline, .panel-indexed, .panel-value {
-  border-top: 2.5px solid #4f46e5;
-}
+
 .panel h2 {
   margin: 0;
   padding: 6px 10px 5px;
@@ -339,63 +222,47 @@ body {
   gap: 6px;
   font-size: 12.5px;
   font-weight: 700;
-  color: #0f172a;
-  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
-  border-bottom: 1px solid var(--border-light);
+  background: #f8fafc;
+  border-bottom: 1px solid #e2e8f0;
   white-space: nowrap;
 }
+
 .panel h2 small {
   font-size: 10.5px;
   font-weight: 400;
   color: var(--muted);
   margin-left: 2px;
-  white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
 .step-badge {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 19px;
-  height: 19px;
-  border-radius: 5px;
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
   background: #0f172a;
   color: #ffffff;
   font-size: 11px;
-  font-weight: 800;
-  flex-shrink: 0;
-}
-.step-badge.step-story {
-  background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
-  color: #ffffff;
-}
-.panel-badge {
-  margin-left: auto;
-  padding: 2px 7px;
-  border-radius: 999px;
-  background: #f1f5f9;
-  color: #334155;
-  font-size: 10px;
   font-weight: 700;
-  white-space: nowrap;
   flex-shrink: 0;
 }
-.panel-badge.badge-alert {
-  background: #fef2f2;
-  color: #b91c1c;
-  border: 1px solid #fecaca;
-}
-.panel-badge.badge-story {
-  background: #eef2ff;
-  color: #3730a3;
-  border: 1px solid #c7d2fe;
+
+.view {
+  position: relative;
+  flex: 1;
+  min-height: 0;
 }
 
-.view { position: relative; flex: 1; min-height: 0; }
-.view svg { position: absolute; inset: 0; user-select: none; }
+.view svg {
+  position: absolute;
+  inset: 0;
+  user-select: none;
+}
 
-/* ---------- Status Badges ---------- */
+/* ---------- Painel de Detalhes ---------- */
 .status-badge {
   display: inline-block;
   padding: 1px 6px;
@@ -404,121 +271,201 @@ body {
   font-weight: 700;
   white-space: nowrap;
 }
+
 .status-badge.inflated {
   background: #fef2f2;
   color: #b91c1c;
   border: 1px solid #fecaca;
 }
+
 .status-badge.normal {
   background: #ecfdf5;
   color: #047857;
   border: 1px solid #a7f3d0;
 }
 
-/* ---------- Details Card (Visual Inspector + Build Receipt) ---------- */
-.details { flex: 1; min-height: 0; overflow-y: auto; padding: 7px 10px 8px; }
-.empty-msg { color: var(--muted); margin: 8px 0; }
+.details {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 8px 10px;
+}
+
+.empty-msg {
+  color: var(--muted);
+  margin: 8px 0;
+}
+
 .card-title {
   display: flex;
   flex-direction: column;
   gap: 2px;
   padding-left: 8px;
-  margin-bottom: 6px;
+  margin-bottom: 8px;
   border-left: 4px solid #94a3b8;
 }
+
 .card-title-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 6px;
 }
-.card-title span { color: var(--muted); font-size: 10.5px; }
+
+.card-title span {
+  color: var(--muted);
+  font-size: 10.5px;
+}
+
 .insp-gauges {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 5px;
-  margin-bottom: 6px;
+  gap: 6px;
+  margin-bottom: 8px;
 }
+
 .insp-metric {
   background: #f8fafc;
   border: 1px solid #e2e8f0;
   border-radius: 6px;
-  padding: 4px 6px;
+  padding: 5px 7px;
   min-width: 0;
 }
-.insp-metric-head { display: flex; justify-content: space-between; gap: 4px; font-size: 10.5px; margin-bottom: 3px; }
-.insp-metric-head span { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.insp-metric-head strong { font-variant-numeric: tabular-nums; color: #0f172a; white-space: nowrap; }
-.insp-bar-track { height: 5px; background: #e2e8f0; border-radius: 3px; overflow: hidden; }
-.insp-bar-fill { height: 100%; border-radius: 3px; transition: width 0.2s ease; }
-.insp-metric-sub { font-size: 9.5px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-.receipt-card {
-  background: #fffbeb;
-  border: 1px dashed #f59e0b;
-  border-radius: 6px;
-  padding: 5px 8px;
-  font-size: 10.5px;
-}
-.receipt-head {
-  font-weight: 800;
-  color: #92400e;
-  margin-bottom: 3px;
-}
-.receipt-row {
+.insp-metric-head {
   display: flex;
   justify-content: space-between;
-  gap: 6px;
-  padding-top: 2px;
-  color: #78350f;
+  gap: 4px;
+  font-size: 10.5px;
+  margin-bottom: 3px;
+}
+
+.insp-metric-head span {
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.insp-metric-head strong {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.insp-bar-track {
+  height: 5px;
+  background: #e2e8f0;
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.insp-bar-fill {
+  height: 100%;
+  border-radius: 3px;
+  transition: width 0.2s ease;
+}
+
+.insp-metric-sub {
+  font-size: 9.5px;
+  color: var(--muted);
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.details-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11px;
+}
+
+.details-table td {
+  padding: 3px 4px;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.details-table td:first-child {
+  color: var(--muted);
+}
+
+.details-table td:last-child {
+  text-align: right;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
-.receipt-hi {
-  font-style: normal;
-  color: #b91c1c;
-  font-weight: 800;
+
+/* ---------- Eixos, Brush e Anotações ---------- */
+.axis path,
+.axis line {
+  stroke: #94a3b8;
 }
 
-.details-table { width: 100%; border-collapse: collapse; font-size: 10.5px; }
-.details-table td { padding: 2px 3px; border-bottom: 1px solid #f1f5f9; }
-.details-table td:first-child { color: var(--muted); }
-.details-table td:last-child { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
-
-/* ---------- Axes, Brush & Shared Annotations ---------- */
-.axis path, .axis line { stroke: #94a3b8; }
 .axis text {
   fill: #475569;
   font-size: 10.5px;
   paint-order: stroke;
-  stroke: #fff;
+  stroke: #ffffff;
   stroke-width: 3px;
   stroke-linejoin: round;
 }
-.axis-title { fill: #334155; font-size: 11.5px; font-weight: 600; }
-.brush .selection, .axis-brush .selection { fill: #2563eb; fill-opacity: 0.16; stroke: #1d4ed8; }
-.inflection-line { stroke: #dc2626; stroke-width: 1.4px; stroke-dasharray: 4 3; pointer-events: none; }
+
+.axis-title {
+  fill: #334155;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.brush .selection,
+.axis-brush .selection {
+  fill: #2563eb;
+  fill-opacity: 0.16;
+  stroke: #1d4ed8;
+}
+
+.inflection-line {
+  stroke: #dc2626;
+  stroke-width: 1.4px;
+  stroke-dasharray: 4 3;
+  pointer-events: none;
+}
+
 .inflection-label {
   fill: #b91c1c;
   font-size: 10px;
   font-weight: 700;
   pointer-events: none;
   paint-order: stroke;
-  stroke: #fff;
+  stroke: #ffffff;
   stroke-width: 3px;
 }
 
-/* ---------- A. Parallel Coordinates ---------- */
-.pcp-line { fill: none; stroke-width: 1.3px; stroke-opacity: 0.35; }
-.pcp-line.out { stroke: #e2e8f0; stroke-opacity: 0.1; }
-.pcp-line.hover { stroke-width: 3px; stroke-opacity: 1; }
+/* ---------- A. Coordenadas Paralelas ---------- */
+.pcp-line {
+  fill: none;
+  stroke-width: 1.3px;
+  stroke-opacity: 0.35;
+}
+
+.pcp-line.out {
+  stroke: #e2e8f0;
+  stroke-opacity: 0.1;
+}
+
+.pcp-line.hover {
+  stroke-width: 3px;
+  stroke-opacity: 1;
+}
+
 .pcp-backbone-halo {
   fill: none;
-  stroke: #fff;
+  stroke: #ffffff;
   stroke-width: 5px;
   stroke-opacity: 0.88;
   pointer-events: none;
   stroke-linejoin: round;
 }
+
 .pcp-backbone {
   fill: none;
   stroke-width: 2.8px;
@@ -526,186 +473,204 @@ body {
   pointer-events: none;
   stroke-linejoin: round;
 }
-.pcp-hit { fill: none; stroke: transparent; stroke-width: 8px; pointer-events: stroke; cursor: pointer; }
-.pcp-hit.out { pointer-events: none; }
 
-/* ---------- B. Scatter ---------- */
-.dot { fill-opacity: 0.72; stroke: #fff; stroke-width: 0.6px; cursor: pointer; }
-.dot.out { fill: #cbd5e1; fill-opacity: 0.22; stroke: none; pointer-events: none; }
-.dot.hover { stroke: #0f172a; stroke-width: 2px; fill-opacity: 1; }
-.critical-zone { fill: #fee2e2; fill-opacity: 0.55; pointer-events: none; }
-.critical-line, .critical-label { pointer-events: none; }
-.critical-line { stroke: #b91c1c; stroke-width: 1.5px; stroke-dasharray: 6 4; }
-.critical-label { fill: #b91c1c; font-size: 10.5px; font-weight: 700; }
-.sc-traj-halo { fill: none; stroke: #fff; stroke-width: 4.5px; stroke-opacity: 0.85; pointer-events: none; }
-.sc-traj { fill: none; stroke-width: 2.2px; stroke-dasharray: 5 3; pointer-events: none; }
-.sc-flow-hint { fill: #64748b; font-size: 10.5px; font-style: italic; pointer-events: none; }
+.pcp-hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 8px;
+  pointer-events: stroke;
+  cursor: pointer;
+}
 
-/* ---------- C. Heatmap ---------- */
-.heat-axis text { font-size: 10.5px; fill: var(--text); }
-.heat-gen-group { cursor: pointer; }
-.heat-gen-label { font-size: 11px; font-weight: 700; }
-.cell { cursor: pointer; transition: opacity 0.15s; }
-.cell rect { stroke: #fff; stroke-width: 1.2px; rx: 2px; }
-.cell:hover rect { stroke: #0f172a; stroke-width: 2px; }
-.cell.active rect { stroke: #0f172a; stroke-width: 2.5px; }
-.cell.dimmed { opacity: 0.32; }
-.cell.empty { cursor: default; }
-.cell.empty rect { fill: #f1f5f9; }
-.cell.empty text { fill: #94a3b8; }
-.cell text { pointer-events: none; }
-.cell-value { font-size: 11.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.legend-text { font-size: 10.5px; fill: #475569; }
-
-/* ---------- D. Dumbbell ---------- */
-.db-grid line { stroke: #e2e8f0; stroke-dasharray: 2 2; }
-.db-yaxis text { font-size: 11px; fill: var(--text); font-weight: 600; }
-.db-row { cursor: pointer; }
-.db-row-bg { fill: transparent; }
-.db-row:hover .db-row-bg { fill: #f1f5f9; }
-.db-row.active .db-row-bg { fill: #eff6ff; stroke: #2563eb; stroke-width: 1.5px; }
-.db-row.dimmed { opacity: 0.32; }
-.db-row.empty { opacity: 0.25; cursor: default; }
-.db-ghost-line { stroke: #e2e8f0; stroke-width: 4px; stroke-linecap: round; }
-.db-line { stroke: url(#db-grad); stroke-width: 3.5px; stroke-linecap: round; }
-.db-dot-24 { fill: #3b82f6; stroke: #fff; stroke-width: 1.5px; }
-.db-dot-26 { fill: #dc2626; stroke: #fff; stroke-width: 1.5px; }
-.db-lbl-24 { fill: #475569; font-size: 10.5px; font-variant-numeric: tabular-nums; pointer-events: none; }
-.db-lbl-26 { fill: #b91c1c; font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; pointer-events: none; }
-
-/* ---------- E. Doomsday Crisis Clock & Inventory Reservoir ---------- */
-.clock-play-rect { fill: #1e293b; stroke: #0f172a; stroke-width: 1px; }
-.clock-play-btn:hover .clock-play-rect { fill: #2563eb; stroke: #1d4ed8; }
-.clock-play-text { fill: #ffffff; font-size: 10.5px; font-weight: 700; }
-.clock-all-rect { fill: #f1f5f9; stroke: #cbd5e1; stroke-width: 1px; }
-.clock-all-btn:hover .clock-all-rect { fill: #e2e8f0; }
-.clock-all-text { fill: #334155; font-size: 10px; font-weight: 600; }
-
-.clock-sector { transition: opacity 0.15s; }
-.clock-sector.dimmed { opacity: 0.28; }
-.clock-sector:hover path { stroke: #0f172a; stroke-width: 1.3px; }
-.clock-sector.active path { stroke: #0f172a; stroke-width: 1.8px; }
-
-.clock-q-label { fill: #475569; font-size: 9.5px; font-weight: 600; pointer-events: none; }
-.clock-q-label.active { fill: #b91c1c; font-weight: 800; font-size: 10.5px; }
-.clock-midnight-tag { fill: #b91c1c; font-size: 9.5px; font-weight: 800; letter-spacing: 0.03em; }
-
-.clock-hand-halo { stroke: #ffffff; stroke-width: 5px; stroke-linecap: round; }
-.clock-hand { stroke: #0f172a; stroke-width: 2.6px; stroke-linecap: round; }
-.clock-hand-tip { fill: #dc2626; stroke: #ffffff; stroke-width: 1.5px; }
-
-.clock-hub-bg { fill: #ffffff; stroke: #94a3b8; stroke-width: 1.5px; }
-.clock-hub:hover .clock-hub-bg { stroke: #2563eb; stroke-width: 2px; }
-.clock-hub-q { fill: #64748b; font-size: 9.5px; font-weight: 700; }
-.clock-hub-price { fill: #0f172a; font-size: 11px; font-weight: 800; font-variant-numeric: tabular-nums; }
-.clock-hub-inv { font-size: 9.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.clock-ring-legend { fill: #64748b; font-size: 9.5px; }
-
-.tank-title { fill: #334155; font-size: 10.5px; font-weight: 700; }
-.tank-glass { fill: #f8fafc; }
-.tank-ghost-lbl { fill: #64748b; font-size: 9px; font-weight: 600; }
-.tank-crit-lbl {
-  fill: #b91c1c;
-  font-size: 9.5px;
-  font-weight: 800;
-  paint-order: stroke;
-  stroke: #ffffff;
-  stroke-width: 3px;
+.pcp-hit.out {
   pointer-events: none;
 }
-.tank-level-text {
-  font-size: 11px;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-  paint-order: stroke;
+
+/* ---------- B. Dispersão (Scatter) ---------- */
+.dot {
+  fill-opacity: 0.72;
   stroke: #ffffff;
-  stroke-width: 3px;
+  stroke-width: 0.6px;
+  cursor: pointer;
 }
-.tank-pump-lbl { fill: #475569; font-size: 9.5px; font-weight: 600; }
-.tank-pump-val { fill: #4338ca; font-size: 10px; font-weight: 800; font-variant-numeric: tabular-nums; }
 
-/* ---------- F. Silicon Wafer Yield Maps ---------- */
-.wafer-leg-txt { fill: #475569; font-size: 10px; font-weight: 600; }
-.wafer-mode-rect { fill: #f1f5f9; stroke: #cbd5e1; stroke-width: 1px; }
-.wafer-mode-btn:hover .wafer-mode-rect { fill: #e2e8f0; }
-.wafer-mode-btn.active .wafer-mode-rect { fill: #0f172a; stroke: #0f172a; }
-.wafer-mode-txt { fill: #475569; font-size: 10px; font-weight: 700; }
-.wafer-mode-btn.active .wafer-mode-txt { fill: #ffffff; }
-
-.wafer-cell { transition: opacity 0.15s; }
-.wafer-cell.dimmed { opacity: 0.35; }
-.wafer-card-bg { fill: transparent; cursor: pointer; }
-.wafer-cell:hover .wafer-card-bg { fill: #f8fafc; }
-.wafer-cell.active .wafer-card-bg { fill: #eff6ff; stroke: #2563eb; stroke-width: 1.5px; }
-
-.wafer-half-title {
-  fill: #0f172a;
-  font-size: 10.5px;
-  font-weight: 800;
-  cursor: pointer;
-}
-.wafer-rate-lbl {
-  font-size: 10px;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-  cursor: pointer;
-}
-.wafer-disc {
-  fill: #e2e8f0;
-  stroke: #64748b;
-  stroke-width: 1.6px;
-  cursor: pointer;
-}
-.wafer-scribe {
-  fill: none;
-  stroke: #cbd5e1;
-  stroke-width: 0.8px;
-  stroke-dasharray: 2 2;
-}
-.wafer-notch { fill: #475569; }
-.wafer-die {
-  stroke: rgba(15, 23, 42, 0.25);
-  stroke-width: 0.45px;
-  cursor: pointer;
-  transition: opacity 0.12s;
-}
-.wafer-die.out {
-  fill: #cbd5e1 !important;
-  opacity: 0.22;
+.dot.out {
+  fill: #cbd5e1;
+  fill-opacity: 0.22;
   stroke: none;
-}
-.wafer-die.hover {
-  stroke: #0f172a;
-  stroke-width: 1.8px;
-  opacity: 1;
+  pointer-events: none;
 }
 
-/* ---------- G. Market Health Star Glyphs ---------- */
+.dot.hover {
+  stroke: #0f172a;
+  stroke-width: 2px;
+  fill-opacity: 1;
+}
+
+.critical-zone {
+  fill: #fee2e2;
+  fill-opacity: 0.55;
+  pointer-events: none;
+}
+
+.critical-line {
+  stroke: #b91c1c;
+  stroke-width: 1.5px;
+  stroke-dasharray: 6 4;
+  pointer-events: none;
+}
+
+.critical-label {
+  fill: #b91c1c;
+  font-size: 10.5px;
+  font-weight: 700;
+  pointer-events: none;
+}
+
+.sc-trajectories,
+.sc-traj-halo,
+.sc-traj {
+  pointer-events: none;
+}
+
+.sc-traj-halo {
+  fill: none;
+  stroke: #ffffff;
+  stroke-width: 4.5px;
+  stroke-opacity: 0.85;
+}
+
+.sc-traj {
+  fill: none;
+  stroke-width: 2.2px;
+  stroke-dasharray: 5 3;
+}
+
+.sc-flow-hint {
+  fill: #64748b;
+  font-size: 10.5px;
+  font-style: italic;
+  pointer-events: none;
+}
+
+/* ---------- C. Mapa de Calor ---------- */
+.heat-axis text {
+  font-size: 10.5px;
+  fill: var(--text);
+}
+
+.heat-gen-group {
+  cursor: pointer;
+}
+
+.heat-gen-label {
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.cell {
+  cursor: pointer;
+}
+
+.cell rect {
+  stroke: #ffffff;
+  stroke-width: 1.2px;
+  rx: 2px;
+}
+
+.cell:hover rect {
+  stroke: #0f172a;
+  stroke-width: 2px;
+}
+
+.cell.active rect {
+  stroke: #0f172a;
+  stroke-width: 2.5px;
+}
+
+.cell.dimmed {
+  opacity: 0.32;
+}
+
+.cell.empty {
+  cursor: default;
+}
+
+.cell.empty rect {
+  fill: #f1f5f9;
+}
+
+.cell.empty text {
+  fill: #94a3b8;
+}
+
+.cell text {
+  pointer-events: none;
+}
+
+.cell-value {
+  font-size: 11.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.legend-text {
+  font-size: 10.5px;
+  fill: #475569;
+}
+
+/* ---------- D. Glifos Estelares ---------- */
 .glyph-base-leg {
   stroke: #475569;
   stroke-width: 1.6px;
   stroke-dasharray: 3 2;
 }
-.glyph-card { transition: opacity 0.15s; }
-.glyph-card.dimmed { opacity: 0.28; }
-.glyph-card-bg { fill: #f8fafc; stroke: #e2e8f0; stroke-width: 1px; }
-.glyph-card:hover .glyph-card-bg { fill: #f1f5f9; stroke: #94a3b8; }
-.glyph-card.active .glyph-card-bg { fill: #eff6ff; stroke: #2563eb; stroke-width: 1.6px; }
 
-.glyph-title { font-size: 10.5px; font-weight: 800; }
+.glyph-card.dimmed {
+  opacity: 0.28;
+}
+
+.glyph-card-bg {
+  fill: #f8fafc;
+  stroke: #e2e8f0;
+  stroke-width: 1px;
+}
+
+.glyph-card:hover .glyph-card-bg {
+  fill: #f1f5f9;
+  stroke: #94a3b8;
+}
+
+.glyph-card.active .glyph-card-bg {
+  fill: #eff6ff;
+  stroke: #2563eb;
+  stroke-width: 1.6px;
+}
+
+.glyph-title {
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
 .glyph-mult {
   fill: #b91c1c;
   font-size: 10.5px;
-  font-weight: 800;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
+
 .glyph-web-ring {
   fill: none;
   stroke: #cbd5e1;
   stroke-width: 0.8px;
   stroke-dasharray: 2 2;
 }
-.glyph-spoke { stroke: #cbd5e1; stroke-width: 0.8px; }
+
+.glyph-spoke {
+  stroke: #cbd5e1;
+  stroke-width: 0.8px;
+}
+
 .glyph-axis-lbl {
   fill: #64748b;
   font-size: 8.5px;
@@ -714,12 +679,14 @@ body {
   stroke: #f8fafc;
   stroke-width: 2.5px;
 }
+
 .glyph-poly-base {
   fill: rgba(100, 116, 139, 0.12);
   stroke: #475569;
   stroke-width: 1.4px;
   stroke-dasharray: 3 2;
 }
+
 .glyph-poly-active {
   fill-opacity: 0.32;
   stroke-width: 2px;
@@ -731,7 +698,7 @@ body {
   position: fixed;
   z-index: 20;
   pointer-events: none;
-  min-width: 195px;
+  min-width: 190px;
   padding: 8px 11px;
   background: rgba(15, 23, 42, 0.96);
   color: #f8fafc;
@@ -740,23 +707,25 @@ body {
   box-shadow: 0 8px 20px rgba(15, 23, 42, 0.32);
   font-size: 11.5px;
 }
+
 .tip-title {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-weight: 800;
+  font-weight: 700;
   color: #ffffff;
   margin-bottom: 4px;
   padding-bottom: 3px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.12);
 }
+
 .tip-swatch {
   display: inline-block;
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  flex-shrink: 0;
 }
+
 .tip-row {
   display: flex;
   justify-content: space-between;
@@ -764,8 +733,16 @@ body {
   padding: 1px 0;
   font-variant-numeric: tabular-nums;
 }
-.tip-row span:first-child { color: #94a3b8; }
-.tip-row span:last-child { font-weight: 600; color: #f1f5f9; }
+
+.tip-row span:first-child {
+  color: #94a3b8;
+}
+
+.tip-row span:last-child {
+  font-weight: 600;
+  color: #f1f5f9;
+}
+
 .tip-foot {
   margin-top: 5px;
   padding-top: 4px;
@@ -773,5 +750,7 @@ body {
   display: flex;
   justify-content: flex-end;
 }
-.tip-hint { font-size: 10px; color: #93c5fd; }
-.hidden { display: none; }
+
+.hidden {
+  display: none;
+}
