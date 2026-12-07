@@ -1,6 +1,7 @@
 /**
  * Visão B - Gráfico de Dispersão Contínua.
- * X = semanas de estoque global, Y = preço por GB (escala log), raio = capacidade (GB), cor = geração.
+ * X = semanas de estoque global (16 → 0 da esquerda para a direita, alinhando o fluxo 2024 → 2026 com a Visão C),
+ * Y = preço por GB (escala log), raio = capacidade (GB), cor = geração.
  * Ordem das camadas: zona crítica, eixos, brush 2D, círculos e setas de trajetória (pointer-events: none).
  */
 import { state, GEN_COLORS, CRITICAL_WEEKS } from "./state.js";
@@ -19,21 +20,26 @@ export function initScatter(container) {
 
     const g = svg.append("g").attr("transform", `translate(${MARGIN.left},${MARGIN.top})`);
 
-    const x = d3.scaleLinear().domain([0, 16]).range([0, w]);
+    const x = d3.scaleLinear().domain([16, 0]).range([0, w]);
     const [pMin, pMax] = d3.extent(state.data, (d) => d.price_per_gb);
     const y = d3.scaleLog().domain([pMin * 0.8, pMax * 1.25]).range([h, 0]);
     const r = d3.scaleSqrt().domain([8, 512]).range([4, 11]);
 
-    g.append("rect").attr("class", "critical-zone").attr("width", x(CRITICAL_WEEKS)).attr("height", h);
+    const critX = x(CRITICAL_WEEKS);
+    g.append("rect")
+      .attr("class", "critical-zone")
+      .attr("x", critX)
+      .attr("width", w - critX)
+      .attr("height", h);
     g.append("line")
       .attr("class", "critical-line")
-      .attr("x1", x(CRITICAL_WEEKS))
-      .attr("x2", x(CRITICAL_WEEKS))
+      .attr("x1", critX)
+      .attr("x2", critX)
       .attr("y1", -4)
       .attr("y2", h);
     g.append("text")
       .attr("class", "critical-label")
-      .attr("x", x(CRITICAL_WEEKS) / 2)
+      .attr("x", (critX + w) / 2)
       .attr("y", -7)
       .attr("text-anchor", "middle")
       .text("Zona Crítica de Escassez (< 8 semanas)");
@@ -51,7 +57,7 @@ export function initScatter(container) {
       .attr("x", w / 2)
       .attr("y", h + 32)
       .attr("text-anchor", "middle")
-      .text("Semanas de Estoque Global");
+      .text("Semanas de Estoque Global (queda de estoque →)");
     g.append("text")
       .attr("class", "axis-title")
       .attr("transform", "rotate(-90)")
@@ -67,12 +73,15 @@ export function initScatter(container) {
         if (!sourceEvent) return;
         if (!selection) return state.setBox(null);
         const [[x0, y0], [x1, y1]] = selection;
-        state.setBox({ x: [x.invert(x0), x.invert(x1)], y: [y.invert(y1), y.invert(y0)] });
+        state.setBox({
+          x: [x.invert(x1), x.invert(x0)],
+          y: [y.invert(y1), y.invert(y0)],
+        });
       });
     const brushG = g.append("g").attr("class", "brush").call(brush);
     if (state.box) {
       const { x: bx, y: by } = state.box;
-      brushG.call(brush.move, [[x(bx[0]), y(by[1])], [x(bx[1]), y(by[0])]]);
+      brushG.call(brush.move, [[x(bx[1]), y(by[1])], [x(bx[0]), y(by[0])]]);
     }
 
     const dots = g
@@ -126,9 +135,9 @@ export function initScatter(container) {
 
     g.append("text")
       .attr("class", "sc-flow-hint")
-      .attr("x", w - 4)
+      .attr("x", 4)
       .attr("y", -7)
-      .attr("text-anchor", "end")
+      .attr("text-anchor", "start")
       .text("Fluxo 2024 → 2026 (queda de estoque)");
 
     const trajPathOf = (gen, rows) => {
