@@ -1,8 +1,14 @@
-# Python virtual environment & bytecode
+# Python virtual environment, caches & bytecode
 .venv/
 venv/
 __pycache__/
+.pytest_cache/
 *.py[cod]
+
+# Node / Vite build artifacts
+node_modules/
+dist/
+*.tsbuildinfo
 
 # Course reference materials & duplicate root CSV
 References/
