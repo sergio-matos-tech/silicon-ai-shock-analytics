@@ -1,0 +1,47 @@
+# Developer context
+
+## Status
+
+Phase 1 is complete. Phase 2 is on `feat/phase-2-hybrid-canvas-svg`. The four coordinated views and inspector are implemented; performance targets remain open.
+
+Future work: Phase 3 adds an offline elasticity/shock model and a what-if drawer with ghost overlays; Phase 4 adds story presets, URL filter serialization, EN/PT-BR, and exports; Phase 5 adds Playwright E2E, CI, Vercel deployment, and demo assets.
+
+## Map and data flow
+
+- `etl/build_dataset.py` creates `public/data/dram_market.parquet` and `dataset_manifest.json`; `etl/tests/` checks the published artifacts. The ZSTD Parquet contains 9,787 clean rows, including 300 marked `is_stratified_sample`, with typed kit details, generation/segment/semester, price, speed, latency, inventory, fab utilization, and derived metrics. Preserve the v1 name `bandwidth_per_dollar`.
+- `src/data/duckdbClient.ts` self-hosts both DuckDB-WASM worker and WASM variants, materializes Parquet into an in-memory table once and serializes queries on one connection. `sqlBuilder.ts` validates categorical values, axis names and finite bounds; `ramRepository.ts` supplies filtered rows and aggregates. Glyph baseline and active medians use conditional aggregation in one grouped scan.
+- `recordCache.ts` loads the rows once and evaluates reusable `Uint8Array` masks synchronously, compiling bounds once per mask. `analyticsCoordinator.ts` runs aggregate batches on an approximately 80 ms trailing drag throttle, immediately on drag end or discrete change. A version invalidates stale batches as soon as a newer filter is scheduled.
+- `src/state/useFilterStore.ts` owns mode, five AND-composed filters, hover, pin, and drag state. A cell and separate generation/segment selection are mutually exclusive; reset preserves dataset mode. `useAnalyticsStore.ts` holds aggregates and telemetry. Canvas views subscribe imperatively to filter changes.
+- `ParallelCoordinatesView` uses HiDPI Canvas lines with SVG axes, brushes and median overlays; `ScatterView` uses Canvas points, a quadtree and SVG brush/trajectory overlays. `HeatmapView` renders a 6-by-6 SVG matrix with a fixed global log color domain. `StarGlyphsView` renders six SVG baseline/selection comparisons. `InspectorPanel` prioritizes pinned over hovered kits, falling back to aggregate KPIs; `HeaderBar` contains filters and telemetry.
+
+## Commands
+
+```sh
+python etl/build_dataset.py
+pytest -v etl/tests/test_etl.py
+npx vitest run
+npx tsc --noEmit
+npm run build
+npm run preview
+```
+
+On this Windows PowerShell installation use `npx.cmd` / `npm.cmd` if script execution policy blocks the wrappers. `npm run build` runs `tsc -b && vite build`.
+
+## Invariants and validation limits
+
+- Brush callbacks must ignore events without `sourceEvent`, including programmatic reset/resize moves. Never sort shared cached records in place; scatter sorts a separate index array. Keep the heatmap domain fixed from the unfiltered full dataset.
+- Unit tests cover mask/SQL predicate parity on fixtures; the browser diagnostic run below also compared full-dataset mask counts with actual DuckDB-WASM queries. Tests cover out-of-order queries, including a queued drag update, and opacity bounds. `?diagnostics` enables the opt-in `window.siliconDiagnostics.parity` API and per-frame/per-query events for local measurement.
+- The HUD's render value is the latest reported single Canvas frame, not a combined frame time or proof of sustained FPS. The one-connection query queue can accumulate work during rapid interaction; profile under actual brush dragging.
+- Scatter uses pre-rendered circle sprites in descending capacity order. Drawing one path per generation would group colors and change cross-generation overlap order; this requested optimization remains unresolved. PCP already batches strokes by generation. Inactive Canvas layers are cached and created lazily on the first filtered frame, which can cause a cold-frame spike.
+
+## Light editorial design
+
+The UI uses warm paper `#F5F4F0`, white panels, `#E2E0D8` hairlines, 4 px corners, and ink `#18181B` / `#52525B` / `#71717A`. IBM Plex Sans and Mono are loaded from Google Fonts with system fallbacks; Newsreader is reserved for the masthead. Tabular numbers are enabled globally. Generation inks are DDR4 `#1D5B9B`, DDR5 `#0F766E`, DDR6 `#C2410C`; inactive marks use warm gray and critical inventory uses `#B91C1C`. The flat masthead contains the dataset and generation filters, and the bottom status footer retains the existing telemetry test IDs. `src/index.css` holds layout tokens and shared panel/spec-sheet styles; `src/viz/scales.ts` and chart SVG/Canvas styles hold data colors. These visual changes do not resolve the performance limits below.
+
+## Measurements (headless Chrome, 1600 x 1000, local static `dist`, 2026-12-12)
+
+Initial full dataset: HUD SQL **101.2 ms**, latest Canvas render **28.3 ms**; after reset: **106.0 ms** and **23.9 ms**. These are individual observations, not representative benchmarks, and do not demonstrate 60 FPS or the <1 ms mask target. Mode toggling yielded 300/300; the DDR5 Enterprise/AI 2026-S2 cell yielded 789/9,787. All four views and inspector had nonzero bounds and the smoke run observed no console/page errors. The smoke test checked counts and panel bounds, not pixel changes or sustained drag performance.
+
+After optimization, a separate headless run against Vite preview at the same viewport measured initial SQL 107.0 ms, mask 0.10 ms, Canvas 33.7 ms. During a 15-step PCP drag, 32 individual Canvas samples had mask median/P95 0.4/0.6 ms and render median/P95 1.75/38.9 ms; 11 accepted SQL batches had median/P95 68.3/95.3 ms. These event samples include both views and are not combined frame timings; the old and new initial values are individual observations, not controlled comparisons. Canvas pixels changed and no console/page errors occurred. Counts agreed with DuckDB for full 9,787, stratified 300, inventory below 8 weeks 3,981, DDR5 Enterprise/AI 2026-S2 789, and combined PCP/scatter 4,419. SQL under 25 ms and Canvas P95 under 10 ms were not met. The requested live Chrome visual check could not be completed because computer-use could not capture the Chrome window.
+
+Production build output: app JS 79.13 kB, React 223.18 kB, D3 107.45 kB, DuckDB JS 191.80 kB, CSS 26.35 kB; EH worker 772.76 kB, MVP worker 844.64 kB, EH WASM 34,242.59 kB and MVP WASM 39,362.65 kB. Manual chunks remove the prior large-JS-chunk warning; WASM assets remain large.
