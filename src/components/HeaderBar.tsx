@@ -1,4 +1,5 @@
 import { GENERATIONS, GEN_COLORS, genShort } from '../domain/constants';
+import { useAnalyticsStore } from '../state/useAnalyticsStore';
 import { selectActiveGeneration, selectHasActiveFilters, useFilterStore } from '../state/useFilterStore';
 import { useSimulationStore } from '../state/useSimulationStore';
 import { ExportMenu } from './ExportMenu';
@@ -11,6 +12,9 @@ export function HeaderBar() {
   const hasFilters = useFilterStore(selectHasActiveFilters);
   const pinnedId = useFilterStore((s) => s.pinnedId);
   const reset = useFilterStore((s) => s.resetFilters);
+  const manifest = useAnalyticsStore((s) => s.manifest);
+  const fullCount = (manifest?.clean_row_count ?? 9787).toLocaleString('en-US');
+  const stratifiedCount = (manifest?.stratified_sample_count ?? 300).toLocaleString('en-US');
   const openSimulator = useSimulationStore((s) => s.open);
   const simulationEnabled = useSimulationStore((s) => s.enabled);
   const disableSimulation = useSimulationStore((s) => s.setEnabled);
@@ -23,8 +27,8 @@ export function HeaderBar() {
       </div>
       <div className="masthead-controls">
         <div className="mode-toggle" aria-label="Dataset">
-          <button type="button" data-testid="mode-full" aria-pressed={mode === 'full'} onClick={() => { if (mode !== 'full') setMode('full'); }}>Full (9,787)</button>
-          <button type="button" data-testid="mode-stratified" aria-pressed={mode === 'stratified'} onClick={() => { if (mode !== 'stratified') setMode('stratified'); }}>Stratified (300)</button>
+          <button type="button" data-testid="mode-full" aria-pressed={mode === 'full'} onClick={() => { if (mode !== 'full') setMode('full'); }}>Full ({fullCount})</button>
+          <button type="button" data-testid="mode-stratified" aria-pressed={mode === 'stratified'} onClick={() => { if (mode !== 'stratified') setMode('stratified'); }}>Stratified ({stratifiedCount})</button>
         </div>
         <div className="generation-controls" aria-label="Generation filters">
           {GENERATIONS.map((gen) => <button key={gen} type="button" data-testid={`gen-pill-${genShort(gen).toLowerCase()}`} aria-pressed={activeGen === gen} onClick={() => toggleGen(gen)}><span style={{ background: GEN_COLORS[gen] }} />{genShort(gen)}</button>)}

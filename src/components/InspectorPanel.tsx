@@ -12,16 +12,17 @@ function Row({ label, children, note, alert }: { label: string; children: ReactN
 interface MixItem { label: string; count: number; color: string }
 
 function SelectionMix({ title, items, total }: { title: string; items: MixItem[]; total: number }) {
+  const share = (count: number) => (total > 0 ? (count / total) * 100 : 0);
   return (
     <div className="selection-mix-group">
       <div className="selection-mix-title">{title}</div>
       <div className="selection-mix-bar" aria-hidden="true">
-        {items.map((item) => <span key={item.label} style={{ width: `${(item.count / total) * 100}%`, backgroundColor: item.color }} />)}
+        {items.map((item) => <span key={item.label} style={{ width: `${share(item.count)}%`, backgroundColor: item.color }} />)}
       </div>
       <ul className="selection-mix-legend">
         {items.map((item) => <li key={item.label}>
           <span className="selection-mix-label"><i style={{ backgroundColor: item.color }} />{item.label}</span>
-          <span>{item.count.toLocaleString('en-US')} <span className="selection-mix-percent">· {((item.count / total) * 100).toFixed(1)}%</span></span>
+          <span>{item.count.toLocaleString('en-US')} <span className="selection-mix-percent">· {share(item.count).toFixed(1)}%</span></span>
         </li>)}
       </ul>
     </div>
@@ -47,7 +48,7 @@ export function InspectorPanel() {
           {kit.price_status === SHORTAGE_INFLATED_STATUS && <span className="shortage-tag">Shortage-inflated</span>}
           <div className="hero-metric"><div className="eyebrow">Price / GB</div><strong>{formatUsd(kit.price_per_gb)}</strong><p>Kit price {formatUsd(kit.price_usd)} · {formatDecimal(kit.speed_premium_ratio)}× premium</p></div>
           <dl className="spec-list">
-            <Row label="Global Inventory" alert={kit.global_inventory_weeks < CRITICAL_INVENTORY_WEEKS}>{formatDecimal(kit.global_inventory_weeks, 2)} wks</Row>
+            <Row label="Global Inventory" alert={kit.global_inventory_weeks <= CRITICAL_INVENTORY_WEEKS}>{formatDecimal(kit.global_inventory_weeks, 2)} wks</Row>
             <Row label="Fab Utilization" note={`${formatDecimal(kit.gpu_hbm_trend_gb, 0)} GB HBM/GPU`}>{formatPct(kit.fab_utilization_rate)}</Row>
             <Row label="Bandwidth / $">{formatDecimal(kit.bandwidth_per_dollar, 1)} MB/s/$</Row>
           </dl>
@@ -58,7 +59,7 @@ export function InspectorPanel() {
           <p className="inspector-hint">Hover or click a kit to inspect its details.</p>
           <div className="hero-metric"><div className="eyebrow">Median Price / GB</div><div className="hero-line"><strong>{formatUsd(summary.medianPricePerGb)}</strong><span data-testid="inspector-multiplier">{summary.priceMultiplier2024To2026 === null ? '—' : `${formatDecimal(summary.priceMultiplier2024To2026, 1)}× vs 2024`}</span></div><p>Median kit {formatUsd(summary.medianPriceUsd, 0)}</p></div>
           <dl className="spec-list">
-            <Row label="Global Inventory" alert={summary.medianInventoryWeeks !== null && summary.medianInventoryWeeks < CRITICAL_INVENTORY_WEEKS}>{summary.medianInventoryWeeks === null ? '—' : `${formatDecimal(summary.medianInventoryWeeks, 2)} wks`}</Row>
+            <Row label="Global Inventory" alert={summary.medianInventoryWeeks !== null && summary.medianInventoryWeeks <= CRITICAL_INVENTORY_WEEKS}>{summary.medianInventoryWeeks === null ? '—' : `${formatDecimal(summary.medianInventoryWeeks, 2)} wks`}</Row>
             <Row label="Fab Utilization" note={`${formatDecimal(summary.medianGpuHbmTrendGb, 0)} GB HBM/GPU`}>{formatPct(summary.medianFabUtilization)}</Row>
             <Row label="Bandwidth / $">{summary.medianBandwidthPerDollar === null ? '—' : `${formatDecimal(summary.medianBandwidthPerDollar, 1)} MB/s/$`}</Row>
           </dl>
