@@ -5,12 +5,27 @@ import type { Generation, NumericRange } from '../domain/types';
 
 export const DARK_GEN_COLORS: Readonly<Record<Generation, string>> = GEN_COLORS;
 
-export const PCP_INACTIVE_STROKE = 'rgba(161, 161, 170, 0.28)';
-export const PCP_INACTIVE_STROKE_STRATIFIED = 'rgba(161, 161, 170, 0.28)';
-export const SCATTER_INACTIVE_FILL = 'rgba(161, 161, 170, 0.28)';
-export const SCATTER_INACTIVE_STROKE = '#D4D4D8';
+export const PCP_INACTIVE_STROKE = 'rgba(161, 161, 170, 0.13)';
+export const PCP_INACTIVE_STROKE_STRATIFIED = 'rgba(161, 161, 170, 0.13)';
+export const SCATTER_INACTIVE_FILL = 'rgba(161, 161, 170, 0.13)';
+export const SCATTER_INACTIVE_STROKE = 'rgba(161, 161, 170, 0.18)';
 
-export const DARK_HALO_STROKE = '#FFFFFF';
+export const DARK_HALO_STROKE = '#131316';
+export const SHORTAGE_STROKE = '#F43F5E';
+export const SHORTAGE_TINT = 'rgba(244, 63, 94, 0.08)';
+export const SIM_ACCENT_COLOR = '#22D3EE';
+
+const AMBER_HEATMAP_STOPS = [
+  '#1D1A17',
+  '#5C2D0C',
+  '#B45309',
+  '#F59E0B',
+  '#FEF3C7',
+] as const;
+
+const interpolateObsidianAmber = d3.piecewise(d3.interpolateLab, [
+  ...AMBER_HEATMAP_STOPS,
+]);
 
 export function createCapacityRadiusScale(
   range: readonly [number, number] = [2.4, 9.2],
@@ -32,14 +47,14 @@ export function createHeatmapColorScale(
 ): d3.ScaleSequential<string> {
   const lo = Math.max(1e-3, globalDomain[0]);
   const hi = Math.max(lo * 1.05, globalDomain[1]);
-  return d3.scaleSequentialLog(d3.interpolateYlOrRd).domain([lo, hi]).clamp(true);
+  return d3.scaleSequentialLog(interpolateObsidianAmber).domain([lo, hi]).clamp(true);
 }
 
 /**
  * Automatic WCAG-friendly ink color selection over Heatmap cells using CIE Lab lightness.
  */
-export function getLegibleInkColor(backgroundColor: string): '#FFFFFF' | '#18181B' {
-  return d3.lab(backgroundColor).l < 60 ? '#FFFFFF' : '#18181B';
+export function getLegibleInkColor(backgroundColor: string): '#F4F4F5' | '#0C0C0E' {
+  return d3.lab(backgroundColor).l < 60 ? '#F4F4F5' : '#0C0C0E';
 }
 
 export function formatDecimal(value: number | null | undefined, digits = 2): string {

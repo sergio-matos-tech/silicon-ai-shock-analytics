@@ -5,8 +5,9 @@ import { startApplication } from './application/bootstrap';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { HeaderBar } from './components/HeaderBar';
 import { InspectorPanel } from './components/InspectorPanel';
-import { StatusFooter } from './components/StatusFooter';
+import { KpiStrip } from './components/KpiStrip';
 import { ShockSimulatorDrawer } from './components/ShockSimulatorDrawer';
+import { StatusFooter } from './components/StatusFooter';
 import { StoryBar } from './components/StoryBar';
 import { HeatmapView } from './components/views/HeatmapView';
 import { ParallelCoordinatesView } from './components/views/ParallelCoordinatesView';
@@ -24,51 +25,55 @@ export default function App() {
   }, []);
 
   return (
-    <div id="dashboard-export" className="flex min-h-screen flex-col bg-[#F5F4F0] text-[#18181B] lg:h-screen lg:overflow-hidden">
+    <div
+      id="dashboard-export"
+      className="flex min-h-screen flex-col bg-[#0C0C0E] text-[#F4F4F5]"
+    >
       <HeaderBar />
       <StoryBar />
 
       {(bootError || queryError) && (
-        <div
-          role="alert"
-          className="mx-3 mt-2 flex items-center gap-2 rounded border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800"
-        >
-          <AlertTriangle className="h-4 w-4 shrink-0 text-rose-400" />
-          <span className="font-mono">{bootError ?? queryError}</span>
+        <div className="mx-auto w-full max-w-[1680px] px-4 pt-3">
+          <div
+            role="alert"
+            className="flex items-center gap-2 rounded-md border border-[#F43F5E]/40 bg-[#F43F5E]/10 px-3.5 py-2.5 text-xs text-[#FDA4AF]"
+          >
+            <AlertTriangle className="h-4 w-4 shrink-0 text-[#F43F5E]" />
+            <span className="font-mono">{bootError ?? queryError}</span>
+          </div>
         </div>
       )}
 
-      {/* Main Analytical Workspace Grid */}
+      {/* Spacious Full-Width Analytical Studio Workspace */}
       <ErrorBoundary>
-        <main className="grid min-h-0 flex-1 grid-cols-1 gap-2.5 p-2.5 lg:grid-cols-[minmax(0,1fr)_310px] xl:grid-cols-[minmax(0,1fr)_330px]">
-        {/* Left Coordinated Views Stack */}
-        <div className="grid min-h-0 grid-rows-[minmax(280px,46%)_minmax(300px,54%)] gap-2.5">
-          {/* Top Wide View A: Parallel Coordinates */}
-          <div className="min-h-0">
+        <main className="mx-auto flex w-full max-w-[1680px] flex-1 flex-col gap-4 px-4 py-4">
+          <KpiStrip />
+
+          {/* Row 1: Full-Width Parallel Coordinates */}
+          <div className="h-[390px] w-full">
             <ParallelCoordinatesView />
           </div>
 
-          {/* Bottom Row: Views B, C, D */}
-          <div className="grid min-h-0 grid-cols-1 gap-2.5 md:grid-cols-2 lg:grid-cols-3">
-            <div className="min-h-[260px] lg:min-h-0">
+          {/* Row 2: 50/50 Scatterplot + Impact Matrix */}
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            <div className="h-[380px] min-w-0">
               <ScatterView />
             </div>
-            <div className="min-h-[260px] lg:min-h-0">
+            <div className="h-[380px] min-w-0">
               <HeatmapView />
             </div>
-            <div className="min-h-[260px] md:col-span-2 lg:col-span-1 lg:min-h-0">
-              <StarGlyphsView />
-            </div>
           </div>
-        </div>
 
-        {/* Right Sidebar: Kit / Selection Inspector */}
-        <div className="min-h-[320px] lg:min-h-0">
-          <InspectorPanel />
-        </div>
-      </main>
+          {/* Row 3: Full-Width Star Glyphs Strip */}
+          <div className="h-[520px] w-full md:h-[400px] xl:h-[268px]">
+            <StarGlyphsView />
+          </div>
+        </main>
+
+        <InspectorPanel />
         <ShockSimulatorDrawer />
       </ErrorBoundary>
+
       <StatusFooter />
     </div>
   );

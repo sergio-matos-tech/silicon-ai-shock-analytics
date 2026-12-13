@@ -21,8 +21,7 @@ function ensureTooltipElement(): HTMLDivElement | null {
   el.style.pointerEvents = 'none';
   el.style.display = 'none';
   el.style.maxWidth = '280px';
-  el.className =
-    'editorial-tooltip';
+  el.className = 'studio-tooltip';
   document.body.appendChild(el);
   tooltipEl = el;
   return el;
@@ -62,26 +61,26 @@ export function showKitTooltip(clientX: number, clientY: number, kit: RamKit): v
   const color = GEN_COLORS[kit.generation];
   const isInflated = kit.price_status === SHORTAGE_INFLATED_STATUS;
   const badge = isInflated
-    ? `<span class="inline-block rounded bg-rose-500/20 px-1.5 py-0.5 font-mono text-[10px] font-medium text-rose-300 border border-rose-500/30">Shortage-Inflated</span>`
-    : `<span class="inline-block rounded bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[10px] font-medium text-emerald-300 border border-emerald-500/30">Normal</span>`;
+    ? `<span class="studio-badge-shortage">Shortage-Inflated</span>`
+    : `<span class="studio-badge-normal">Normal</span>`;
 
   const html = `
-    <div class="flex items-center gap-1.5 font-semibold text-slate-50">
-      <span style="background:${color}" class="inline-block h-2 w-2 shrink-0 rounded-full"></span>
+    <div class="studio-tt-title">
+      <span style="background:${color}" class="studio-tt-dot"></span>
       <span class="truncate">${escapeHtml(kit.model_name)}</span>
     </div>
-    <div class="mt-0.5 font-mono text-[10px] text-slate-400">
+    <div class="studio-tt-meta">
       ${escapeHtml(genShort(kit.generation))} · ${escapeHtml(segShort(kit.market_segment))} · ${kit.capacity_gb} GB · ${escapeHtml(kit.timestamp)}
     </div>
-    <div class="mt-2 space-y-1 border-t border-slate-800 pt-1.5 font-mono text-[11px]">
-      <div class="flex justify-between gap-4"><span class="text-slate-400">Price / GB</span><span class="text-slate-100">${formatUsd(kit.price_per_gb, 2)}</span></div>
-      <div class="flex justify-between gap-4"><span class="text-slate-400">Inventory</span><span class="text-slate-100">${formatDecimal(kit.global_inventory_weeks, 1)} wks</span></div>
-      <div class="flex justify-between gap-4"><span class="text-slate-400">Fab Util</span><span class="text-slate-100">${formatPct(kit.fab_utilization_rate, 1)}</span></div>
-      <div class="flex justify-between gap-4"><span class="text-slate-400">BW / $</span><span class="text-slate-100">${formatDecimal(kit.bandwidth_per_dollar, 1)} MB/s/$</span></div>
+    <div class="studio-tt-rows">
+      <div class="studio-tt-row"><span>Price / GB</span><strong>${formatUsd(kit.price_per_gb, 2)}</strong></div>
+      <div class="studio-tt-row"><span>Inventory</span><strong>${formatDecimal(kit.global_inventory_weeks, 1)} wks</strong></div>
+      <div class="studio-tt-row"><span>Fab Util</span><strong>${formatPct(kit.fab_utilization_rate, 1)}</strong></div>
+      <div class="studio-tt-row"><span>BW / $</span><strong>${formatDecimal(kit.bandwidth_per_dollar, 1)} MB/s/$</strong></div>
     </div>
-    <div class="mt-2 flex items-center justify-between border-t border-slate-800 pt-1.5">
+    <div class="studio-tt-footer">
       ${badge}
-      <span class="text-[10px] text-slate-500">Click to pin</span>
+      <span class="studio-tt-hint">Click to pin</span>
     </div>
   `;
   showHtmlTooltip(clientX, clientY, html);
