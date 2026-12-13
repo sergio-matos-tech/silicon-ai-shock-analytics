@@ -1,5 +1,6 @@
 import { GENERATIONS, GEN_COLORS, genShort } from '../domain/constants';
 import { selectActiveGeneration, selectHasActiveFilters, useFilterStore } from '../state/useFilterStore';
+import { useSimulationStore } from '../state/useSimulationStore';
 
 export function HeaderBar() {
   const mode = useFilterStore((s) => s.datasetMode);
@@ -9,6 +10,8 @@ export function HeaderBar() {
   const hasFilters = useFilterStore(selectHasActiveFilters);
   const pinnedId = useFilterStore((s) => s.pinnedId);
   const reset = useFilterStore((s) => s.resetFilters);
+  const openSimulator = useSimulationStore((s) => s.open);
+  const simulationEnabled = useSimulationStore((s) => s.enabled);
   return (
     <header data-testid="header-bar" className="masthead">
       <div className="masthead-brand">
@@ -23,6 +26,7 @@ export function HeaderBar() {
         <div className="generation-controls" aria-label="Generation filters">
           {GENERATIONS.map((gen) => <button key={gen} type="button" data-testid={`gen-pill-${genShort(gen).toLowerCase()}`} aria-pressed={activeGen === gen} onClick={() => toggleGen(gen)}><span style={{ background: GEN_COLORS[gen] }} />{genShort(gen)}</button>)}
         </div>
+        <button type="button" data-testid="open-simulator" className={`simulator-trigger ${simulationEnabled ? 'active' : ''}`} onClick={openSimulator}>{simulationEnabled && <span />}Shock Simulator</button>
         <button type="button" data-testid="reset-filters" className="reset-button" disabled={!hasFilters && pinnedId === null} onClick={reset}>Reset</button>
       </div>
     </header>

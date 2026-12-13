@@ -6,6 +6,7 @@ import { hasRangeOrCellFilter } from '../../data/sqlBuilder';
 import { genShort, segShort } from '../../domain/constants';
 import type { GlyphAxisMetrics, GlyphMetric } from '../../domain/types';
 import { useAnalyticsStore } from '../../state/useAnalyticsStore';
+import { useSimulationStore } from '../../state/useSimulationStore';
 import {
   selectActiveGeneration,
   selectActiveSegment,
@@ -75,6 +76,8 @@ export function StarGlyphsView() {
 
   const glyphs = useAnalyticsStore((s) => s.glyphs);
   const bootStatus = useAnalyticsStore((s) => s.bootStatus);
+  const simulationEnabled = useSimulationStore((s) => s.enabled);
+  const predictions = useSimulationStore((s) => s.predictions);
 
   const datasetMode = useFilterStore((s) => s.datasetMode);
   const pcp = useFilterStore((s) => s.pcp);
@@ -201,6 +204,7 @@ export function StarGlyphsView() {
               <text x={122} y={10} fill="#52525B" fontSize="10px">
                 {activeLegendLabel}
               </text>
+              {simulationEnabled && predictions.length > 0 && <g transform="translate(220,0)"><line x1={0} x2={16} y1={7} y2={7} stroke="#4338CA" strokeWidth={1.75} strokeDasharray="4,2" /><text x={20} y={10} fill="#4338CA" fontSize="10px">Simulated</text></g>}
             </g>
 
             {/* 3x2 Small Multiples Grid */}
@@ -211,6 +215,7 @@ export function StarGlyphsView() {
                 const cx = col * cellW + cellW / 2;
                 const cy = row * cellH + cellH / 2;
                 const color = DARK_GEN_COLORS[grp.generation];
+                const simulated = simulationEnabled ? predictions.find((p) => p.generation === grp.generation && p.market_segment === grp.market_segment) : undefined;
                 const matched = isCardMatched(grp);
                 const isSelected = hasSlice && matched;
                 const isDimmed = hasSlice && !matched;
@@ -362,7 +367,9 @@ export function StarGlyphsView() {
                           })}
                         </>
                       )}
+                      {simulated && <polygon data-testid="sim-glyph-polygon" points={polyPoints({ count: 1, price_per_gb: simulated.price_per_gb, speed_premium_ratio: simulated.speed_premium_ratio, bandwidth_per_dollar: simulated.bandwidth_per_dollar, fab_utilization_rate: simulated.inputs[0], global_inventory_weeks: simulated.inputs[1] })} fill="#4338CA" fillOpacity={0.08} stroke="#4338CA" strokeWidth={1.75} strokeDasharray="4,2" />}
                     </g>
+                    {simulated && <text x={cellW / 2 - 7} y={headY + 11} textAnchor="end" fill="#4338CA" fontSize="8px">Sim {simulated.multiplier2024.toFixed(1)}×</text>}
                   </g>
                 );
               })}

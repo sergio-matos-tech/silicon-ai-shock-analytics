@@ -4,6 +4,7 @@ import { AlertTriangle } from 'lucide-react';
 import { HeaderBar } from './components/HeaderBar';
 import { InspectorPanel } from './components/InspectorPanel';
 import { StatusFooter } from './components/StatusFooter';
+import { ShockSimulatorDrawer } from './components/ShockSimulatorDrawer';
 import { HeatmapView } from './components/views/HeatmapView';
 import { ParallelCoordinatesView } from './components/views/ParallelCoordinatesView';
 import { ScatterView } from './components/views/ScatterView';
@@ -138,6 +139,7 @@ export default function App() {
         </div>
       </main>
       <StatusFooter />
+      <ShockSimulatorDrawer />
     </div>
   );
 }

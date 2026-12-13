@@ -2,9 +2,9 @@
 
 ## Status
 
-Phase 1 is complete. Phase 2 is on `feat/phase-2-hybrid-canvas-svg`. The four coordinated views and inspector are implemented; performance targets remain open.
+Phase 1 is complete. Phase 2 is committed on `feat/phase-2-hybrid-canvas-svg`; its performance targets remain open. Phase 3 is in progress on `feat/phase-3-shock-simulator` and is not committed.
 
-Future work: Phase 3 adds an offline elasticity/shock model and a what-if drawer with ghost overlays; Phase 4 adds story presets, URL filter serialization, EN/PT-BR, and exports; Phase 5 adds Playwright E2E, CI, Vercel deployment, and demo assets.
+Future work: Phase 4 adds story presets, URL filter serialization, EN/PT-BR, and exports; Phase 5 adds Playwright E2E, CI, Vercel deployment, and demo assets.
 
 ## Map and data flow
 
@@ -18,6 +18,8 @@ Future work: Phase 3 adds an offline elasticity/shock model and a what-if drawer
 
 ```sh
 python etl/build_dataset.py
+python etl/train_shock_model.py
+pytest -v etl/tests/
 pytest -v etl/tests/test_etl.py
 npx vitest run
 npx tsc --noEmit
@@ -37,6 +39,16 @@ On this Windows PowerShell installation use `npx.cmd` / `npm.cmd` if script exec
 ## Light editorial design
 
 The UI uses warm paper `#F5F4F0`, white panels, `#E2E0D8` hairlines, 4 px corners, and ink `#18181B` / `#52525B` / `#71717A`. IBM Plex Sans and Mono are loaded from Google Fonts with system fallbacks; Newsreader is reserved for the masthead. Tabular numbers are enabled globally. Generation inks are DDR4 `#1D5B9B`, DDR5 `#0F766E`, DDR6 `#C2410C`; inactive marks use warm gray and critical inventory uses `#B91C1C`. The flat masthead contains the dataset and generation filters, and the bottom status footer retains the existing telemetry test IDs. `src/index.css` holds layout tokens and shared panel/spec-sheet styles; `src/viz/scales.ts` and chart SVG/Canvas styles hold data colors. These visual changes do not resolve the performance limits below.
+
+## Phase 3 shock model
+
+`etl/train_shock_model.py` trains six constrained ridge regressions per target and six logistic classifiers from the synthetic Parquet, using a deterministic 80/20 stratum split and training-only standardization. The artifact `public/data/shock_model.json` contains bounds, feature baselines, coefficients, metrics and five golden vectors; `src/simulation/shockModel.ts` evaluates it and `useSimulationStore.ts` owns separate slider/overlay state. `ShockSimulatorDrawer` loads it on demand; heatmap and glyphs render simulation overlays without changing filter state. The 95% fab preset is clamped to the observed maximum, 94.96%.
+
+The model is descriptive of a synthetic dataset, not a causal estimate or forecast. Inputs are individually bounded but combinations can be outside the joint observed distribution. Supply-direction constraints use a tiny strict coefficient bound; some inventory effects are effectively zero at that boundary, so strict monotonicity must not be interpreted as evidence of a meaningful learned effect. Model baselines are predictions at global 2024/2026 feature medians, not observed group median prices. Weighted macro delta is a dataset-count-weighted mean of group percentage changes.
+
+Holdout log-price R² / original-price MAE / risk AUC: DDR4 Consumer .9583 / $0.99 / .9998; DDR4 Enterprise .9480 / $1.91 / .9998; DDR5 Consumer .9566 / $2.11 / .9996; DDR5 Enterprise .9536 / $4.13 / .9996; DDR6 Consumer .9557 / $6.55 / 1.0000; DDR6 Enterprise .9367 / $17.12 / 1.0000. Random holdout accuracy on synthetic data does not establish real-world validity. Artifact: 12,728 bytes, 7,829 train / 1,958 test.
+
+On 2026-12-12, 5,000 warmed Node.js inference calls took median 0.0050 ms and P95 0.0074 ms (machine-specific, not browser timing). A headless Chrome test of the production build opened the drawer, selected Extreme AI Crunch and dragged an inventory slider: six SIM cells, six simulated glyphs, zero observed SQL completion events or Canvas frame events, and zero console/page errors. SQL completion events do not instrument the DuckDB connection itself.
 
 ## Measurements (headless Chrome, 1600 x 1000, local static `dist`, 2026-12-12)
 
