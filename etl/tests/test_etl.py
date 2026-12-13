@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-import sys
 
 import numpy as np
 import pyarrow as pa
@@ -12,10 +11,8 @@ import pyarrow.parquet as pq
 import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
 
-from etl.build_dataset import (  # noqa: E402
+from etl.build_dataset import (
     ALLOWED_GENERATIONS,
     ALLOWED_PRICE_STATUSES,
     ALLOWED_SEGMENTS,

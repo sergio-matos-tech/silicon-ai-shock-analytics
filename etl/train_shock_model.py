@@ -22,8 +22,11 @@ def infer(group, values):
     return output
 
 
-def train():
-    frame = pd.read_parquet(ROOT / 'public/data/dram_market.parquet')
+def train(
+    parquet_path: Path = ROOT / 'public/data/dram_market.parquet',
+    out_path: Path = ROOT / 'public/data/shock_model.json',
+):
+    frame = pd.read_parquet(parquet_path)
     if (frame[TARGETS] <= 0).any().any():
         raise ValueError('Log targets must be strictly positive')
     strata = frame['generation'] + '|' + frame['market_segment']
@@ -67,12 +70,11 @@ def train():
                  [0.68, 14, artifact['baselines']['2026'][2]], [(artifact['bounds'][f][0]+artifact['bounds'][f][1])/2 for f in FEATURES]]
     scenarios = [[max(artifact['bounds'][f][0], min(artifact['bounds'][f][1], float(v))) for f, v in zip(FEATURES, values)] for values in scenarios]
     artifact['golden'] = [{'inputs': values, 'outputs': [infer(group, values) for group in artifact['strata']]} for values in scenarios]
-    path = ROOT / 'public/data/shock_model.json'
-    path.write_text(json.dumps(artifact, separators=(',', ':'), allow_nan=False) + '\n', encoding='utf-8')
+    out_path.write_text(json.dumps(artifact, separators=(',', ':'), allow_nan=False) + '\n', encoding='utf-8')
     for group in artifact['strata']:
         m = group['regressions']['price_per_gb']
         print(f"{group['generation']} / {group['market_segment']}: log-price R2={m['r2']:.4f} MAE={m['mae']:.4f} AUC={group['classifier']['roc_auc']:.4f}")
-    print(f"Train {len(train_df)} / test {len(test_df)}; artifact {path.stat().st_size} bytes")
+    print(f"Train {len(train_df)} / test {len(test_df)}; artifact {out_path.stat().st_size} bytes")
     return artifact
 
 
