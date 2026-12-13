@@ -63,7 +63,7 @@ Headless Chrome on the production build restored the DDR5 Enterprise 2026-S2 lin
 
 ## Phase 5 release checks
 
-`e2e/dashboard.spec.ts` covers boot, mode switches, stories, simulator/reset, deep-link hydration and CSV/PNG downloads against the production preview. `playwright.config.ts` runs Chromium with explicit assertions. `.github/workflows/ci.yml` defines independent Python and frontend jobs. `scripts/capture_screenshots.mjs` generates the three full-page 1440 px wide, 2× showcase images using deterministic font fallback and hidden variable telemetry. The simulation image closes the drawer to avoid obscuring View D. The actual shortage selection has some populated 2025-S1 heatmap cells; do not claim the entire semester is empty.
+`e2e/dashboard.spec.ts` covers boot, mode switches, stories, simulator/reset, deep-link hydration and CSV/PNG downloads against the production preview. `playwright.config.ts` runs Chromium with explicit assertions. `.github/workflows/ci.yml` defines independent Python and frontend jobs. `scripts/capture_screenshots.mjs` generates four full-page 1440 px wide, 2× showcase images (`overview.png`, `critical-shortage.png`, `kit-inspector.png`, `shock-simulator.png`) with Inter/JetBrains Mono and hidden variable telemetry. The live app is deployed statically on Vercel (`https://silicon-ai-shock-analytics.vercel.app`) using `vercel.json`. The simulation image closes the drawer to avoid obscuring View D. The actual shortage selection has some populated 2025-S1 heatmap cells; do not claim the entire semester is empty.
 
 ## Measurements (headless Chrome, 1600 x 1000, local static `dist`, 2026-12-12)
 

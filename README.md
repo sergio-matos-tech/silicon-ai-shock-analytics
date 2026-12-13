@@ -4,6 +4,7 @@
 
 Explore **9,787 cleaned DRAM kit listings** across `DDR4`, `DDR5`, and `DDR6 (Preview)` in a zero-backend browser workspace powered by **ZSTD Parquet**, **DuckDB-WASM**, **hybrid HiDPI Canvas + SVG (D3.js v7)**, and an **offline-trained constrained Ridge & logistic shock model**.
 
+[![Live Demo](https://img.shields.io/badge/Live_Demo-Vercel-0C0C0E?logo=vercel&logoColor=white)](https://silicon-ai-shock-analytics.vercel.app)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
 ![React](https://img.shields.io/badge/React-19-149ECA?logo=react&logoColor=white)
 ![D3](https://img.shields.io/badge/D3.js-7-F9A03C?logo=d3.js&logoColor=white)
@@ -12,7 +13,7 @@ Explore **9,787 cleaned DRAM kit listings** across `DDR4`, `DDR5`, and `DDR6 (Pr
 ![Tests](https://img.shields.io/badge/Tests-11%20pytest%20%7C%2050%20Vitest%20%7C%206%20Playwright-34D399?labelColor=18181B)
 ![CI](https://github.com/sergio-matos-tech/silicon-ai-shock-analytics/actions/workflows/ci.yml/badge.svg)
 
-[Academic v1 Baseline (`v1.0-academic`)](https://github.com/sergio-matos-tech/silicon-ai-shock-analytics/tree/v1.0-academic) · [Original Academic Report (PDF)](Relatório%20Projeto%20Final%20—%20SiliconAIShock.pdf) · [Developer Context](docs/DEV_CONTEXT.md)
+**[Launch Live App](https://silicon-ai-shock-analytics.vercel.app)** · [Academic v1 Baseline (`v1.0-academic`)](https://github.com/sergio-matos-tech/silicon-ai-shock-analytics/tree/v1.0-academic) · [Original Academic Report (PDF)](Relat%C3%B3rio%20Projeto%20Final%20%E2%80%94%20SiliconAIShock.pdf) · [Developer Context](docs/DEV_CONTEXT.md)
 
 ![SiliconAIShock v2 — Warm Graphite Studio Overview](docs/screenshots/overview.png)
 
@@ -28,7 +29,7 @@ Between 2024 and 2026, the rapid build-out of Artificial Intelligence training a
 
 Isolated charts cannot expose these coupled dynamics (Munzner, 2014; Ward et al., 2015). **SiliconAIShock** began as an academic visual analytics project at **FACOM — Universidade Federal de Uberlândia (UFU)** built exclusively in vanilla D3.js v7 SVG (`v1.0-academic`), grounded in Shneiderman's Visual Information-Seeking Mantra (*overview first, zoom and filter, then details-on-demand*). Because pure SVG DOM rendering degraded over 10,000 polylines, v1 used a two-level 300-kit stratified sample and identified **hybrid HTML5 Canvas rendering for the full 10k dataset** as its primary future work.
 
-**SiliconAIShock v2** directly fulfills that vision and evolves the prototype into a full-scale, client-side analytics platform—keeping the 300-kit stratified sample available alongside the complete **9,787 cleaned records**, adding in-browser **DuckDB-WASM** aggregations, a **Warm Graphite Studio** interface, an interactive **Supply Shock Simulator**, deep-link URL sharing, exports, and automated CI testing.
+**SiliconAIShock v2** directly fulfills that vision and evolves the prototype into a full-scale, client-side analytics platform deployed statically on Vercel—keeping the 300-kit stratified sample available alongside the complete **9,787 cleaned records**, adding in-browser **DuckDB-WASM** aggregations, a **Warm Graphite Studio** interface, an interactive **Supply Shock Simulator**, deep-link URL sharing, exports, and automated CI testing.
 
 ---
 
@@ -42,7 +43,7 @@ Isolated charts cannot expose these coupled dynamics (Munzner, 2014; Ward et al.
 | **Workspace & Theme** | Single-viewport academic light grid | **Warm Graphite Studio** full-width layout with 5-tile Top KPI Strip & contextual floating inspector |
 | **Predictive Analytics** | None (descriptive only) | **12.7 kB offline-trained constrained Ridge & logistic shock model** with live `SIM` overlays |
 | **Exploration & Sharing** | Manual brushing & clicking | Guided stories, debounced URL deep-linking, RFC 4180 CSV & 2× HiDPI PNG exports |
-| **Engineering & QA** | Manual inspection | `pytest` (11), `Vitest` (50), `Playwright` E2E (6), TypeScript strict mode, GitHub Actions CI |
+| **Deployment & QA** | Local Python HTTP server, manual QA | Static **Vercel** deployment (`vercel.json`), `pytest` (11), `Vitest` (50), `Playwright` E2E (6), GitHub Actions CI |
 
 ---
 
@@ -78,15 +79,20 @@ Activating the **Critical Shortage (`≤ 8 wks`)** story applies an inclusive `[
 
 ![Critical Shortage Selection](docs/screenshots/critical-shortage.png)
 
-### 2. What-If Supply Shock Simulation (`Extreme AI Crunch`)
+### 2. Late-Crisis Slicing & Contextual Kit Telemetry (`DDR5 Enterprise · 2026-S2`)
+
+Selecting **DDR5 Enterprise · 2026-S2** slices the matrix to **789 enterprise kits** (`100.0% shortage-inflated`, median **$69.22/GB**, **4.02 wks** inventory, **91.3%** fab utilization, **4.7 MB/s/$**) and deterministically pins a **512 GB** kit (`MPN-000093`, *Kingston DDR5 6800MT/s*, `$72.31/GB`, `11.8 ns`, Samsung die, EMEA) in the contextual **Floating Kit Inspector**—highlighting its exact polyline in View 01 and circle in View 02 without shifting the workspace grid.
+
+![DDR5 Enterprise 2026-S2 & Floating Kit Inspector](docs/screenshots/kit-inspector.png)
+
+### 3. What-If Supply Shock Simulation (`Extreme AI Crunch`)
 
 Opening the **Shock Simulator** loads `shock_model.json` on demand and lets analysts vary **Fab Utilization**, **Global Inventory**, and **GPU HBM Demand** (clamped to observed bounds, or via presets such as *2024 Pre-Crisis*, *2026 Observed*, *Extreme AI Crunch*, and *Supply Relief*). Modeled outcomes render in real time as a separated cyan-bordered **`SIM` column** on the Impact Matrix and **cyan dashed ghost polygons** (`#22D3EE`) across all six Star Glyphs—without mutating active data filters or triggering DuckDB SQL queries.
 
 ![Supply Shock Simulator Overlays](docs/screenshots/shock-simulator.png)
 
-### 3. Guided Stories, Deep Links & Exports
+### 4. Shareable Deep Links & Exports
 
-- **Guided Stories:** Switch seamlessly between *Overview*, *Critical Shortage (`≤ 8 wks`)*, *DDR5 Enterprise · 2026-S2* (which slices `789` kits and deterministically pins a `512 GB` enterprise kit in the floating inspector), and *Extreme AI Crunch (Simulated)*.
 - **Shareable URLs:** Active dataset mode, brushes, heatmap cell, generation/segment filters, pinned kit ID, and simulator inputs sync to query parameters (debounced `replaceState`) and hydrate cleanly on reload.
 - **Data & Image Export:** Export the active filtered selection as **RFC 4180 CSV** (with spreadsheet formula-injection neutralization) or capture a **2× HiDPI Dashboard PNG** composited on `#0C0C0E` with UI menus automatically excluded.
 
@@ -112,9 +118,11 @@ flowchart LR
   SIM --> OVERLAYS[SIM Heatmap Column<br/>& Cyan Glyph Overlays]
 ```
 
+- **Application Bootstrap & Resilience:** `src/application/bootstrap.ts` orchestrates DuckDB-WASM initialization (with automatic worker cleanup on boot failure), cache loading, URL state hydration, and reactive coordination; a React `ErrorBoundary` isolates visualization runtime errors.
 - **Hot Path (`RecordCache`):** Evaluates bitmasks synchronously over pre-extracted typed columns during continuous brush drags so Canvas views redraw without waiting for SQL round-trips.
-- **Analytical Path (`AnalyticsCoordinator` + `DuckDbRamRepository`):** Runs aggregate SQL queries on an ~80 ms trailing drag throttle (immediate on drag end / discrete clicks), using a monotonic `queryVersion` and pre-execution stale-query short-circuiting to prevent out-of-order overwrites.
-- **Static Deployment:** DuckDB-WASM workers and WASM binaries are bundled locally; any static HTTP server can serve `dist/` without a backend API.
+- **Analytical Path (`AnalyticsCoordinator` + `DuckDbRamRepository`):** Runs aggregate SQL queries on an ~80 ms trailing drag throttle (immediate on drag end / discrete clicks), using a monotonic `queryVersion` and pre-execution stale-query short-circuiting (`StaleQueryError`) to prevent out-of-order overwrites.
+- **Runtime Model & Contract Validation:** `parseShockModel()` validates `shock_model.json` at runtime before inference, backed by ETL-to-frontend artifact contract tests (`src/domain/contract.test.ts`) and Python packaging in `pyproject.toml`.
+- **Static Vercel Deployment:** DuckDB-WASM workers and WASM binaries are bundled locally in `dist/assets/`. [vercel.json](vercel.json) configures immutable caching (`max-age=31536000, immutable`) for `/assets/*` and `stale-while-revalidate` caching for `/data/*` without requiring COOP/COEP headers.
 
 ---
 
@@ -128,7 +136,7 @@ flowchart LR
 | Canvas render | `1.75 ms` median, `38.9 ms` P95 | Individual view samples, same run |
 | SQL refresh | `68.3 ms` median, `95.3 ms` P95 | 11 accepted DuckDB-WASM batches, same run |
 | Six-stratum inference | `0.0050 ms` median | 5,000 warmed Node.js calls |
-| Holdout log-price $R^2$ / risk AUC | `0.9367–0.9583` / `0.9996–1.0000` | Deterministic 80/20 split of synthetic dataset |
+| Holdout log-price R² / risk AUC | `0.9367–0.9583` / `0.9996–1.0000` | Deterministic 80/20 split of synthetic dataset |
 | Automated test suite | **11 pytest, 50 Vitest, 6 Playwright E2E** | Verified locally against production `dist/` |
 
 > **Data & Model Limitations**
@@ -168,7 +176,7 @@ python -m pytest -v etl/tests/
 
 ```bash
 npm run typecheck
-npx vitest run
+npm test
 npm run build
 npx playwright install chromium
 npm run test:e2e
