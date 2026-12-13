@@ -17,8 +17,22 @@ export interface DuckDbBootTelemetry {
   readonly tableLoadLatencyMs: number;
 }
 
+export interface QueryOptions {
+  readonly shouldRun?: () => boolean;
+}
+
+export class StaleQueryError extends Error {
+  constructor() {
+    super('Query superseded before execution');
+    this.name = 'StaleQueryError';
+  }
+}
+
 export interface DuckDbQueryExecutor {
-  query<T extends Record<string, unknown>>(sql: string): Promise<TimedQueryResult<T[]>>;
+  query<T extends Record<string, unknown>>(
+    sql: string,
+    options?: QueryOptions,
+  ): Promise<TimedQueryResult<T[]>>;
 }
 
 interface InternalClientState {
@@ -82,9 +96,15 @@ class DuckDbClient implements DuckDbQueryExecutor {
     return this.state?.telemetry ?? null;
   }
 
-  async query<T extends Record<string, unknown>>(sql: string): Promise<TimedQueryResult<T[]>> {
+  async query<T extends Record<string, unknown>>(
+    sql: string,
+    options?: QueryOptions,
+  ): Promise<TimedQueryResult<T[]>> {
     const client = this.state ?? (await this.ensureInitialized());
     const run = async (): Promise<TimedQueryResult<T[]>> => {
+      if (options?.shouldRun && !options.shouldRun()) {
+        throw new StaleQueryError();
+      }
       const start = performance.now();
       const arrowTable = await client.conn.query(sql);
       const data = tableToPlainRows<T>(arrowTable);
@@ -135,40 +155,48 @@ class DuckDbClient implements DuckDbQueryExecutor {
     const worker = new Worker(bundle.mainWorker);
     const logger = new duckdb.VoidLogger();
     const db = new duckdb.AsyncDuckDB(logger, worker);
+    let conn: duckdb.AsyncDuckDBConnection | null = null;
 
-    await db.instantiate(bundle.mainModule, bundle.pthreadWorker);
+    try {
+      await db.instantiate(bundle.mainModule, bundle.pthreadWorker);
 
-    const response = await fetch(parquetUrl);
-    if (!response.ok) {
-      throw new Error(
-        `Failed to fetch Parquet dataset (${parquetUrl}): HTTP ${response.status}`,
+      const response = await fetch(parquetUrl);
+      if (!response.ok) {
+        throw new Error(
+          `Failed to fetch Parquet dataset (${parquetUrl}): HTTP ${response.status}`,
+        );
+      }
+      const buffer = new Uint8Array(await response.arrayBuffer());
+      await db.registerFileBuffer(PARQUET_VIRTUAL_FILENAME, buffer);
+
+      conn = await db.connect();
+
+      const loadStart = performance.now();
+      await conn.query(
+        `CREATE OR REPLACE TABLE ${DRAM_TABLE_NAME} AS SELECT * FROM read_parquet('${PARQUET_VIRTUAL_FILENAME}')`,
       );
+      const tableLoadLatencyMs = performance.now() - loadStart;
+      const bootLatencyMs = performance.now() - bootStart;
+
+      const initialized: InternalClientState = {
+        db,
+        conn,
+        worker,
+        telemetry: {
+          bundleVariant,
+          parquetBytes: buffer.byteLength,
+          bootLatencyMs,
+          tableLoadLatencyMs,
+        },
+      };
+      this.state = initialized;
+      return initialized;
+    } catch (err) {
+      await conn?.close().catch(() => {});
+      await db.terminate().catch(() => {});
+      worker.terminate();
+      throw err;
     }
-    const buffer = new Uint8Array(await response.arrayBuffer());
-    await db.registerFileBuffer(PARQUET_VIRTUAL_FILENAME, buffer);
-
-    const conn = await db.connect();
-
-    const loadStart = performance.now();
-    await conn.query(
-      `CREATE OR REPLACE TABLE ${DRAM_TABLE_NAME} AS SELECT * FROM read_parquet('${PARQUET_VIRTUAL_FILENAME}')`,
-    );
-    const tableLoadLatencyMs = performance.now() - loadStart;
-    const bootLatencyMs = performance.now() - bootStart;
-
-    const initialized: InternalClientState = {
-      db,
-      conn,
-      worker,
-      telemetry: {
-        bundleVariant,
-        parquetBytes: buffer.byteLength,
-        bootLatencyMs,
-        tableLoadLatencyMs,
-      },
-    };
-    this.state = initialized;
-    return initialized;
   }
 }
 

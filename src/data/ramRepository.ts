@@ -17,7 +17,12 @@ import type {
   SummaryMetrics,
   TimedQueryResult,
 } from '../domain/types';
-import { DRAM_TABLE_NAME, duckdbClient, type DuckDbQueryExecutor } from './duckdbClient';
+import {
+  DRAM_TABLE_NAME,
+  duckdbClient,
+  type DuckDbQueryExecutor,
+  type QueryOptions,
+} from './duckdbClient';
 import {
   buildDatasetModePredicate,
   buildWhereClause,
@@ -35,12 +40,25 @@ export interface FetchKitsOptions {
 }
 
 export interface RamRepository {
-  getSummaryMetrics(filter: FilterState): Promise<TimedQueryResult<SummaryMetrics>>;
-  getHeatmapMetrics(filter: FilterState): Promise<TimedQueryResult<HeatmapCellMetric[]>>;
-  getGlyphMetrics(filter: FilterState): Promise<TimedQueryResult<GlyphMetric[]>>;
-  getGenerationMedians(filter: FilterState): Promise<TimedQueryResult<GenerationMedianMetric[]>>;
+  getSummaryMetrics(
+    filter: FilterState,
+    options?: QueryOptions,
+  ): Promise<TimedQueryResult<SummaryMetrics>>;
+  getHeatmapMetrics(
+    filter: FilterState,
+    options?: QueryOptions,
+  ): Promise<TimedQueryResult<HeatmapCellMetric[]>>;
+  getGlyphMetrics(
+    filter: FilterState,
+    options?: QueryOptions,
+  ): Promise<TimedQueryResult<GlyphMetric[]>>;
+  getGenerationMedians(
+    filter: FilterState,
+    options?: QueryOptions,
+  ): Promise<TimedQueryResult<GenerationMedianMetric[]>>;
   getScatterTrajectories(
     filter: FilterState,
+    options?: QueryOptions,
   ): Promise<TimedQueryResult<ScatterTrajectoryMetric[]>>;
   getFilteredKits(
     filter: FilterState,
@@ -73,7 +91,10 @@ export class DuckDbRamRepository implements RamRepository {
     this.executor = executor;
   }
 
-  async getSummaryMetrics(filter: FilterState): Promise<TimedQueryResult<SummaryMetrics>> {
+  async getSummaryMetrics(
+    filter: FilterState,
+    options?: QueryOptions,
+  ): Promise<TimedQueryResult<SummaryMetrics>> {
     const modeWhere = buildDatasetModePredicate(filter.datasetMode) ?? '1 = 1';
     const activeWhere = buildWhereClause(filter);
 
@@ -109,7 +130,7 @@ export class DuckDbRamRepository implements RamRepository {
       FROM agg CROSS JOIN tot
     `.trim();
 
-    const result = await this.executor.query<Record<string, unknown>>(sql);
+    const result = await this.executor.query<Record<string, unknown>>(sql, options);
     const row = result.data[0] ?? {};
 
     const totalCount = requiredNumber(row.total_count);
@@ -154,7 +175,10 @@ export class DuckDbRamRepository implements RamRepository {
     };
   }
 
-  async getHeatmapMetrics(filter: FilterState): Promise<TimedQueryResult<HeatmapCellMetric[]>> {
+  async getHeatmapMetrics(
+    filter: FilterState,
+    options?: QueryOptions,
+  ): Promise<TimedQueryResult<HeatmapCellMetric[]>> {
     // Matches v1 heatmap.js: ignores cell/semester/gen/segment while keeping pcp, box, datasetMode.
     const whereClause = buildWhereClause(filter, {
       ignoreCell: true,
@@ -176,7 +200,7 @@ export class DuckDbRamRepository implements RamRepository {
       ORDER BY generation, market_segment, semester
     `.trim();
 
-    const result = await this.executor.query<Record<string, unknown>>(sql);
+    const result = await this.executor.query<Record<string, unknown>>(sql, options);
     const cells: HeatmapCellMetric[] = result.data.map((row) => ({
       generation: String(row.generation) as Generation,
       market_segment: String(row.market_segment) as MarketSegment,
@@ -192,7 +216,10 @@ export class DuckDbRamRepository implements RamRepository {
     };
   }
 
-  async getGlyphMetrics(filter: FilterState): Promise<TimedQueryResult<GlyphMetric[]>> {
+  async getGlyphMetrics(
+    filter: FilterState,
+    options?: QueryOptions,
+  ): Promise<TimedQueryResult<GlyphMetric[]>> {
     const modeWhere = buildDatasetModePredicate(filter.datasetMode) ?? '1 = 1';
     const useFilteredOverlay = hasRangeOrCellFilter(filter);
     const activeWhere = useFilteredOverlay
@@ -219,7 +246,7 @@ export class DuckDbRamRepository implements RamRepository {
       GROUP BY generation, market_segment
     `.trim();
 
-    const result = await this.executor.query<Record<string, unknown>>(sql);
+    const result = await this.executor.query<Record<string, unknown>>(sql, options);
     const byKey = new Map<string, Record<string, unknown>>();
     for (const row of result.data) {
       byKey.set(`${String(row.generation)}|${String(row.market_segment)}`, row);
@@ -271,6 +298,7 @@ export class DuckDbRamRepository implements RamRepository {
 
   async getGenerationMedians(
     filter: FilterState,
+    options?: QueryOptions,
   ): Promise<TimedQueryResult<GenerationMedianMetric[]>> {
     const whereClause = buildWhereClause(filter);
     const sql = `
@@ -289,7 +317,7 @@ export class DuckDbRamRepository implements RamRepository {
       ORDER BY generation
     `.trim();
 
-    const result = await this.executor.query<Record<string, unknown>>(sql);
+    const result = await this.executor.query<Record<string, unknown>>(sql, options);
     const rows: GenerationMedianMetric[] = result.data.map((row) => ({
       generation: String(row.generation) as Generation,
       count: requiredNumber(row.count),
@@ -310,6 +338,7 @@ export class DuckDbRamRepository implements RamRepository {
 
   async getScatterTrajectories(
     filter: FilterState,
+    options?: QueryOptions,
   ): Promise<TimedQueryResult<ScatterTrajectoryMetric[]>> {
     // Exact v1 scatter.js semantics: ignoreSemester so 2024->2026 trajectories stay visible when a cell is clicked.
     const whereClause = buildWhereClause(filter, { ignoreSemester: true });
@@ -328,7 +357,7 @@ export class DuckDbRamRepository implements RamRepository {
       ORDER BY generation
     `.trim();
 
-    const result = await this.executor.query<Record<string, unknown>>(sql);
+    const result = await this.executor.query<Record<string, unknown>>(sql, options);
     const trajectories: ScatterTrajectoryMetric[] = [];
     for (const row of result.data) {
       const count2024 = requiredNumber(row.count_2024);
