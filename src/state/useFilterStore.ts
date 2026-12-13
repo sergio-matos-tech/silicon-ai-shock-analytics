@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 
+import { DEFAULT_FILTER_STATE } from '../domain/filterUtils';
 import type {
   DatasetMode,
   FilterState,
@@ -45,12 +46,7 @@ export const INITIAL_FILTER_SLICE: Omit<FilterStoreState,
   | 'togglePin'
   | 'resetFilters'
 > = {
-  datasetMode: 'full',
-  pcp: {},
-  box: null,
-  cell: null,
-  gen: null,
-  segment: null,
+  ...DEFAULT_FILTER_STATE,
   hoverId: null,
   pinnedId: null,
   isInteracting: false,
