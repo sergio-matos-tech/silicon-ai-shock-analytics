@@ -9,6 +9,8 @@ __pycache__/
 node_modules/
 dist/
 *.tsbuildinfo
+playwright-report/
+test-results/
 
 # Course reference materials & duplicate root CSV
 References/
