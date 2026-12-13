@@ -15,11 +15,13 @@ import type {
 export interface FilterStoreState extends FilterState {
   readonly hoverId: string | null;
   readonly pinnedId: string | null;
+  readonly isInteracting: boolean;
 
   setDatasetMode: (mode: DatasetMode) => void;
-  setPcp: (axis: PcpAxisKey, range: NumericRange | null) => void;
+  setPcp: (axis: PcpAxisKey, range: NumericRange | null, interacting?: boolean) => void;
   clearPcp: () => void;
-  setBox: (box: ScatterBox | null) => void;
+  setBox: (box: ScatterBox | null, interacting?: boolean) => void;
+  setInteracting: (interacting: boolean) => void;
   toggleCell: (cell: HeatmapCellSelection) => void;
   toggleGen: (gen: Generation) => void;
   toggleSegment: (segment: MarketSegment) => void;
@@ -34,6 +36,7 @@ export const INITIAL_FILTER_SLICE: Omit<FilterStoreState,
   | 'setPcp'
   | 'clearPcp'
   | 'setBox'
+  | 'setInteracting'
   | 'toggleCell'
   | 'toggleGen'
   | 'toggleSegment'
@@ -50,6 +53,7 @@ export const INITIAL_FILTER_SLICE: Omit<FilterStoreState,
   segment: null,
   hoverId: null,
   pinnedId: null,
+  isInteracting: false,
 };
 
 function isSameCell(
@@ -72,9 +76,10 @@ export const useFilterStore = create<FilterStoreState>((set) => ({
       datasetMode,
       hoverId: null,
       pinnedId: null,
+      isInteracting: false,
     }),
 
-  setPcp: (axis, range) =>
+  setPcp: (axis, range, interacting = false) =>
     set((state) => {
       const nextPcp: PcpRanges = { ...state.pcp };
       if (range === null) {
@@ -82,12 +87,14 @@ export const useFilterStore = create<FilterStoreState>((set) => ({
       } else {
         nextPcp[axis] = [Math.min(range[0], range[1]), Math.max(range[0], range[1])];
       }
-      return { pcp: nextPcp };
+      return { pcp: nextPcp, isInteracting: interacting };
     }),
 
-  clearPcp: () => set({ pcp: {} }),
+  clearPcp: () => set({ pcp: {}, isInteracting: false }),
 
-  setBox: (box) => set({ box }),
+  setBox: (box, interacting = false) => set({ box, isInteracting: interacting }),
+
+  setInteracting: (isInteracting) => set({ isInteracting }),
 
   toggleCell: (cell) =>
     set((state) => {
@@ -96,6 +103,7 @@ export const useFilterStore = create<FilterStoreState>((set) => ({
         gen: null,
         segment: null,
         cell: same ? null : cell,
+        isInteracting: false,
       };
     }),
 
@@ -107,6 +115,7 @@ export const useFilterStore = create<FilterStoreState>((set) => ({
       return {
         cell: null,
         gen: same ? null : gen,
+        isInteracting: false,
       };
     }),
 
@@ -118,6 +127,7 @@ export const useFilterStore = create<FilterStoreState>((set) => ({
       return {
         cell: null,
         segment: same ? null : segment,
+        isInteracting: false,
       };
     }),
 
@@ -132,6 +142,7 @@ export const useFilterStore = create<FilterStoreState>((set) => ({
         cell: null,
         gen: same ? null : gen,
         segment: same ? null : segment,
+        isInteracting: false,
       };
     }),
 
@@ -151,6 +162,7 @@ export const useFilterStore = create<FilterStoreState>((set) => ({
       gen: null,
       segment: null,
       pinnedId: null,
+      isInteracting: false,
     }),
 }));
 

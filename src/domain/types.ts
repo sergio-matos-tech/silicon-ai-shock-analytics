@@ -126,6 +126,27 @@ export interface GlyphMetric {
   readonly priceMultiplier: number | null;
 }
 
+export interface GenerationMedianMetric {
+  readonly generation: Generation;
+  readonly count: number;
+  readonly fab_utilization_rate: number;
+  readonly global_inventory_weeks: number;
+  readonly speed_mts: number;
+  readonly true_latency_ns: number;
+  readonly price_per_gb: number;
+  readonly bandwidth_per_dollar: number;
+}
+
+export interface ScatterTrajectoryMetric {
+  readonly generation: Generation;
+  readonly count2024: number;
+  readonly count2026: number;
+  readonly inv2024: number;
+  readonly price2024: number;
+  readonly inv2026: number;
+  readonly price2026: number;
+}
+
 export interface NumericBounds {
   readonly min: number;
   readonly max: number;

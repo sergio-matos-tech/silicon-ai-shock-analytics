@@ -6,11 +6,13 @@ import {
 import type {
   FilterState,
   Generation,
+  GenerationMedianMetric,
   GlyphAxisMetrics,
   GlyphMetric,
   HeatmapCellMetric,
   MarketSegment,
   RamKit,
+  ScatterTrajectoryMetric,
   Semester,
   SummaryMetrics,
   TimedQueryResult,
@@ -36,6 +38,10 @@ export interface RamRepository {
   getSummaryMetrics(filter: FilterState): Promise<TimedQueryResult<SummaryMetrics>>;
   getHeatmapMetrics(filter: FilterState): Promise<TimedQueryResult<HeatmapCellMetric[]>>;
   getGlyphMetrics(filter: FilterState): Promise<TimedQueryResult<GlyphMetric[]>>;
+  getGenerationMedians(filter: FilterState): Promise<TimedQueryResult<GenerationMedianMetric[]>>;
+  getScatterTrajectories(
+    filter: FilterState,
+  ): Promise<TimedQueryResult<ScatterTrajectoryMetric[]>>;
   getFilteredKits(
     filter: FilterState,
     options?: FetchKitsOptions,
@@ -72,34 +78,35 @@ export class DuckDbRamRepository implements RamRepository {
     const activeWhere = buildWhereClause(filter);
 
     const sql = `
-      WITH scoped AS (
-        SELECT * FROM ${DRAM_TABLE_NAME} WHERE ${modeWhere}
+      WITH tot AS (
+        SELECT COUNT(*) AS total_count FROM ${DRAM_TABLE_NAME} WHERE ${modeWhere}
       ),
-      filtered AS (
-        SELECT * FROM ${DRAM_TABLE_NAME} WHERE ${activeWhere}
+      agg AS (
+        SELECT
+          COUNT(*) AS filtered_count,
+          MEDIAN(price_per_gb) AS median_price_per_gb,
+          MEDIAN(global_inventory_weeks) AS median_inventory_weeks,
+          MEDIAN(fab_utilization_rate) AS median_fab_utilization,
+          MEDIAN(bandwidth_per_dollar) AS median_bandwidth_per_dollar,
+          MEDIAN(price_usd) AS median_price_usd,
+          MEDIAN(gpu_hbm_trend_gb) AS median_gpu_hbm_trend_gb,
+          MEDIAN(capacity_gb) AS median_capacity_gb,
+          MEDIAN(speed_mts) AS median_speed_mts,
+          MEDIAN(true_latency_ns) AS median_true_latency_ns,
+          MEDIAN(speed_premium_ratio) AS median_speed_premium_ratio,
+          COUNT(*) FILTER (WHERE price_status = '${SHORTAGE_INFLATED_STATUS}') AS shortage_inflated_count,
+          MEDIAN(price_per_gb) FILTER (WHERE year = 2024) AS median_price_2024,
+          MEDIAN(price_per_gb) FILTER (WHERE year = 2026) AS median_price_2026,
+          COUNT(*) FILTER (WHERE generation = 'DDR4') AS count_ddr4,
+          COUNT(*) FILTER (WHERE generation = 'DDR5') AS count_ddr5,
+          COUNT(*) FILTER (WHERE generation = 'DDR6 (Preview)') AS count_ddr6,
+          COUNT(*) FILTER (WHERE market_segment = 'Consumer') AS count_consumer,
+          COUNT(*) FILTER (WHERE market_segment = 'Enterprise/AI') AS count_enterprise
+        FROM ${DRAM_TABLE_NAME}
+        WHERE ${activeWhere}
       )
-      SELECT
-        (SELECT COUNT(*) FROM scoped) AS total_count,
-        COUNT(*) AS filtered_count,
-        MEDIAN(price_per_gb) AS median_price_per_gb,
-        MEDIAN(global_inventory_weeks) AS median_inventory_weeks,
-        MEDIAN(fab_utilization_rate) AS median_fab_utilization,
-        MEDIAN(bandwidth_per_dollar) AS median_bandwidth_per_dollar,
-        MEDIAN(price_usd) AS median_price_usd,
-        MEDIAN(gpu_hbm_trend_gb) AS median_gpu_hbm_trend_gb,
-        MEDIAN(capacity_gb) AS median_capacity_gb,
-        MEDIAN(speed_mts) AS median_speed_mts,
-        MEDIAN(true_latency_ns) AS median_true_latency_ns,
-        MEDIAN(speed_premium_ratio) AS median_speed_premium_ratio,
-        COUNT(*) FILTER (WHERE price_status = '${SHORTAGE_INFLATED_STATUS}') AS shortage_inflated_count,
-        MEDIAN(price_per_gb) FILTER (WHERE year = 2024) AS median_price_2024,
-        MEDIAN(price_per_gb) FILTER (WHERE year = 2026) AS median_price_2026,
-        COUNT(*) FILTER (WHERE generation = 'DDR4') AS count_ddr4,
-        COUNT(*) FILTER (WHERE generation = 'DDR5') AS count_ddr5,
-        COUNT(*) FILTER (WHERE generation = 'DDR6 (Preview)') AS count_ddr6,
-        COUNT(*) FILTER (WHERE market_segment = 'Consumer') AS count_consumer,
-        COUNT(*) FILTER (WHERE market_segment = 'Enterprise/AI') AS count_enterprise
-      FROM filtered
+      SELECT tot.total_count, agg.*
+      FROM agg CROSS JOIN tot
     `.trim();
 
     const result = await this.executor.query<Record<string, unknown>>(sql);
@@ -193,52 +200,23 @@ export class DuckDbRamRepository implements RamRepository {
       : `${modeWhere} AND year = 2026`;
 
     const sql = `
-      WITH base24 AS (
-        SELECT
-          generation,
-          market_segment,
-          COUNT(*) AS count,
-          MEDIAN(price_per_gb) AS price_per_gb,
-          MEDIAN(speed_premium_ratio) AS speed_premium_ratio,
-          MEDIAN(fab_utilization_rate) AS fab_utilization_rate,
-          MEDIAN(global_inventory_weeks) AS global_inventory_weeks,
-          MEDIAN(bandwidth_per_dollar) AS bandwidth_per_dollar
-        FROM ${DRAM_TABLE_NAME}
-        WHERE ${modeWhere} AND year = 2024
-        GROUP BY generation, market_segment
-      ),
-      active_slice AS (
-        SELECT
-          generation,
-          market_segment,
-          COUNT(*) AS count,
-          MEDIAN(price_per_gb) AS price_per_gb,
-          MEDIAN(speed_premium_ratio) AS speed_premium_ratio,
-          MEDIAN(fab_utilization_rate) AS fab_utilization_rate,
-          MEDIAN(global_inventory_weeks) AS global_inventory_weeks,
-          MEDIAN(bandwidth_per_dollar) AS bandwidth_per_dollar
-        FROM ${DRAM_TABLE_NAME}
-        WHERE ${activeWhere}
-        GROUP BY generation, market_segment
-      )
       SELECT
-        COALESCE(b.generation, a.generation) AS generation,
-        COALESCE(b.market_segment, a.market_segment) AS market_segment,
-        b.count AS b_count,
-        b.price_per_gb AS b_price_per_gb,
-        b.speed_premium_ratio AS b_speed_premium_ratio,
-        b.fab_utilization_rate AS b_fab_utilization_rate,
-        b.global_inventory_weeks AS b_global_inventory_weeks,
-        b.bandwidth_per_dollar AS b_bandwidth_per_dollar,
-        a.count AS a_count,
-        a.price_per_gb AS a_price_per_gb,
-        a.speed_premium_ratio AS a_speed_premium_ratio,
-        a.fab_utilization_rate AS a_fab_utilization_rate,
-        a.global_inventory_weeks AS a_global_inventory_weeks,
-        a.bandwidth_per_dollar AS a_bandwidth_per_dollar
-      FROM base24 b
-      FULL OUTER JOIN active_slice a
-        ON b.generation = a.generation AND b.market_segment = a.market_segment
+        generation, market_segment,
+        COUNT(*) FILTER (WHERE year = 2024) AS b_count,
+        MEDIAN(price_per_gb) FILTER (WHERE year = 2024) AS b_price_per_gb,
+        MEDIAN(speed_premium_ratio) FILTER (WHERE year = 2024) AS b_speed_premium_ratio,
+        MEDIAN(fab_utilization_rate) FILTER (WHERE year = 2024) AS b_fab_utilization_rate,
+        MEDIAN(global_inventory_weeks) FILTER (WHERE year = 2024) AS b_global_inventory_weeks,
+        MEDIAN(bandwidth_per_dollar) FILTER (WHERE year = 2024) AS b_bandwidth_per_dollar,
+        COUNT(*) FILTER (WHERE ${activeWhere}) AS a_count,
+        MEDIAN(price_per_gb) FILTER (WHERE ${activeWhere}) AS a_price_per_gb,
+        MEDIAN(speed_premium_ratio) FILTER (WHERE ${activeWhere}) AS a_speed_premium_ratio,
+        MEDIAN(fab_utilization_rate) FILTER (WHERE ${activeWhere}) AS a_fab_utilization_rate,
+        MEDIAN(global_inventory_weeks) FILTER (WHERE ${activeWhere}) AS a_global_inventory_weeks,
+        MEDIAN(bandwidth_per_dollar) FILTER (WHERE ${activeWhere}) AS a_bandwidth_per_dollar
+      FROM ${DRAM_TABLE_NAME}
+      WHERE ${modeWhere} AND (year = 2024 OR (${activeWhere}))
+      GROUP BY generation, market_segment
     `.trim();
 
     const result = await this.executor.query<Record<string, unknown>>(sql);
@@ -286,6 +264,89 @@ export class DuckDbRamRepository implements RamRepository {
 
     return {
       data: metrics,
+      latencyMs: result.latencyMs,
+      sql,
+    };
+  }
+
+  async getGenerationMedians(
+    filter: FilterState,
+  ): Promise<TimedQueryResult<GenerationMedianMetric[]>> {
+    const whereClause = buildWhereClause(filter);
+    const sql = `
+      SELECT
+        generation,
+        COUNT(*) AS count,
+        MEDIAN(fab_utilization_rate) AS fab_utilization_rate,
+        MEDIAN(global_inventory_weeks) AS global_inventory_weeks,
+        MEDIAN(speed_mts) AS speed_mts,
+        MEDIAN(true_latency_ns) AS true_latency_ns,
+        MEDIAN(price_per_gb) AS price_per_gb,
+        MEDIAN(bandwidth_per_dollar) AS bandwidth_per_dollar
+      FROM ${DRAM_TABLE_NAME}
+      WHERE ${whereClause}
+      GROUP BY generation
+      ORDER BY generation
+    `.trim();
+
+    const result = await this.executor.query<Record<string, unknown>>(sql);
+    const rows: GenerationMedianMetric[] = result.data.map((row) => ({
+      generation: String(row.generation) as Generation,
+      count: requiredNumber(row.count),
+      fab_utilization_rate: requiredNumber(row.fab_utilization_rate),
+      global_inventory_weeks: requiredNumber(row.global_inventory_weeks),
+      speed_mts: requiredNumber(row.speed_mts),
+      true_latency_ns: requiredNumber(row.true_latency_ns),
+      price_per_gb: requiredNumber(row.price_per_gb),
+      bandwidth_per_dollar: requiredNumber(row.bandwidth_per_dollar),
+    }));
+
+    return {
+      data: rows,
+      latencyMs: result.latencyMs,
+      sql,
+    };
+  }
+
+  async getScatterTrajectories(
+    filter: FilterState,
+  ): Promise<TimedQueryResult<ScatterTrajectoryMetric[]>> {
+    // Exact v1 scatter.js semantics: ignoreSemester so 2024->2026 trajectories stay visible when a cell is clicked.
+    const whereClause = buildWhereClause(filter, { ignoreSemester: true });
+    const sql = `
+      SELECT
+        generation,
+        COUNT(*) FILTER (WHERE year = 2024) AS count_2024,
+        COUNT(*) FILTER (WHERE year = 2026) AS count_2026,
+        MEDIAN(global_inventory_weeks) FILTER (WHERE year = 2024) AS inv_2024,
+        MEDIAN(price_per_gb) FILTER (WHERE year = 2024) AS price_2024,
+        MEDIAN(global_inventory_weeks) FILTER (WHERE year = 2026) AS inv_2026,
+        MEDIAN(price_per_gb) FILTER (WHERE year = 2026) AS price_2026
+      FROM ${DRAM_TABLE_NAME}
+      WHERE ${whereClause}
+      GROUP BY generation
+      ORDER BY generation
+    `.trim();
+
+    const result = await this.executor.query<Record<string, unknown>>(sql);
+    const trajectories: ScatterTrajectoryMetric[] = [];
+    for (const row of result.data) {
+      const count2024 = requiredNumber(row.count_2024);
+      const count2026 = requiredNumber(row.count_2026);
+      if (count2024 <= 0 || count2026 <= 0) continue;
+      trajectories.push({
+        generation: String(row.generation) as Generation,
+        count2024,
+        count2026,
+        inv2024: requiredNumber(row.inv_2024),
+        price2024: requiredNumber(row.price_2024),
+        inv2026: requiredNumber(row.inv_2026),
+        price2026: requiredNumber(row.price_2026),
+      });
+    }
+
+    return {
+      data: trajectories,
       latencyMs: result.latencyMs,
       sql,
     };

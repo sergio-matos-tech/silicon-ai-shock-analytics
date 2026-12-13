@@ -62,6 +62,7 @@ function tableToPlainRows<T extends Record<string, unknown>>(
 class DuckDbClient implements DuckDbQueryExecutor {
   private initPromise: Promise<InternalClientState> | null = null;
   private state: InternalClientState | null = null;
+  private queryChain: Promise<unknown> = Promise.resolve();
 
   async init(parquetUrl: string = DEFAULT_PARQUET_URL): Promise<DuckDbBootTelemetry> {
     if (this.state) {
@@ -83,11 +84,20 @@ class DuckDbClient implements DuckDbQueryExecutor {
 
   async query<T extends Record<string, unknown>>(sql: string): Promise<TimedQueryResult<T[]>> {
     const client = this.state ?? (await this.ensureInitialized());
-    const start = performance.now();
-    const arrowTable = await client.conn.query(sql);
-    const data = tableToPlainRows<T>(arrowTable);
-    const latencyMs = performance.now() - start;
-    return { data, latencyMs, sql };
+    const run = async (): Promise<TimedQueryResult<T[]>> => {
+      const start = performance.now();
+      const arrowTable = await client.conn.query(sql);
+      const data = tableToPlainRows<T>(arrowTable);
+      const latencyMs = performance.now() - start;
+      return { data, latencyMs, sql };
+    };
+
+    const next = this.queryChain.then(run, run);
+    this.queryChain = next.then(
+      () => undefined,
+      () => undefined,
+    );
+    return next;
   }
 
   async dispose(): Promise<void> {
