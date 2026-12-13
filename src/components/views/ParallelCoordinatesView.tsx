@@ -75,7 +75,7 @@ const AXIS_CONFIGS: readonly PcpAxisConfig[] = [
   },
 ];
 
-const MARGIN = { top: 30, right: 44, bottom: 14, left: 52 };
+const MARGIN = { top: 34, right: 48, bottom: 18, left: 56 };
 const NUM_AXES = AXIS_CONFIGS.length;
 
 type VerticalScale =
@@ -434,10 +434,10 @@ export function ParallelCoordinatesView() {
         .attr('class', 'pcp-median-halo')
         .attr('fill', 'none')
         .attr('stroke', DARK_HALO_STROKE)
-        .attr('stroke-width', 4)
+        .attr('stroke-width', 4.4)
         .attr('stroke-linecap', 'round')
         .attr('stroke-linejoin', 'round')
-        .attr('stroke-opacity', 0.9);
+        .attr('stroke-opacity', 0.92);
 
       backboneLineSel = backboneG
         .selectAll<SVGPathElement, Generation>('path.pcp-median-line')
@@ -446,7 +446,7 @@ export function ParallelCoordinatesView() {
         .attr('class', 'pcp-median-line')
         .attr('fill', 'none')
         .attr('stroke', (gen) => DARK_GEN_COLORS[gen])
-        .attr('stroke-width', 2.4)
+        .attr('stroke-width', 2.5)
         .attr('stroke-linecap', 'round')
         .attr('stroke-linejoin', 'round');
 
@@ -455,9 +455,9 @@ export function ParallelCoordinatesView() {
       focusHaloPath = focusG
         .append('path')
         .attr('fill', 'none')
-        .attr('stroke', '#f8fafc')
-        .attr('stroke-width', 4.6)
-        .attr('stroke-opacity', 0.85)
+        .attr('stroke', '#F4F4F5')
+        .attr('stroke-width', 4.8)
+        .attr('stroke-opacity', 0.88)
         .attr('stroke-linecap', 'round')
         .attr('stroke-linejoin', 'round')
         .attr('display', 'none');
@@ -495,25 +495,26 @@ export function ParallelCoordinatesView() {
 
         const sel = d3.select(this);
         sel.call(d3Axis);
-        sel.selectAll('.domain').attr('stroke', '#D4D4D8').attr('stroke-width', 1.2);
-        sel.selectAll('.tick line').attr('stroke', '#D4D4D8');
+        sel.selectAll('.domain').attr('stroke', '#2E2E35').attr('stroke-width', 1.2);
+        sel.selectAll('.tick line').attr('stroke', '#2E2E35');
         sel
           .selectAll('.tick text')
-          .attr('fill', '#3F3F46')
-          .attr('font-size', '10px')
-          .attr('font-family', 'IBM Plex Mono, monospace')
+          .attr('fill', '#A1A1AA')
+          .attr('font-size', '11px')
+          .attr('font-family', "'JetBrains Mono', monospace")
           .style('paint-order', 'stroke')
-          .style('stroke', '#FFFFFF')
-          .style('stroke-width', '3px')
+          .style('stroke', '#131316')
+          .style('stroke-width', '3.5px')
           .style('stroke-linejoin', 'round');
 
         sel
           .append('text')
-          .attr('y', -12)
+          .attr('y', -14)
           .attr('text-anchor', 'middle')
-          .attr('fill', '#18181B')
+          .attr('fill', '#F4F4F5')
           .attr('font-size', '11px')
           .attr('font-weight', '600')
+          .attr('font-family', "'Inter', sans-serif")
           .text(axis.label);
 
         const brush = d3
@@ -600,11 +601,16 @@ export function ParallelCoordinatesView() {
   }, []);
 
   return (
-    <section
-      data-testid="view-pcp"
-      className="editorial-panel"
-    >
-      <div className="panel-heading"><div><span className="panel-index">01</span><h2>Parallel Coordinates</h2><span className="panel-instruction">Drag an axis to filter · Bold lines show generation medians</span></div></div>
+    <section data-testid="view-pcp" className="studio-panel">
+      <div className="panel-heading">
+        <div>
+          <span className="panel-index">01</span>
+          <h2>Parallel Coordinates</h2>
+          <span className="panel-instruction">
+            Drag an axis to filter · Bold lines show generation medians
+          </span>
+        </div>
+      </div>
 
       <div ref={containerRef} className="relative min-h-0 flex-1 overflow-hidden">
         <canvas ref={canvasRef} className="absolute inset-0 block" />

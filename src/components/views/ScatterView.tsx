@@ -27,13 +27,15 @@ import {
   DARK_GEN_COLORS,
   DARK_HALO_STROKE,
   SCATTER_INACTIVE_FILL,
+  SHORTAGE_STROKE,
+  SHORTAGE_TINT,
   createCapacityRadiusScale,
   createSafeLogScale,
   formatLogTick,
 } from '../../viz/scales';
 import { hideTooltip, showKitTooltip } from '../../viz/tooltip';
 
-const MARGIN = { top: 24, right: 16, bottom: 34, left: 48 };
+const MARGIN = { top: 28, right: 18, bottom: 38, left: 54 };
 const MAX_INVENTORY_WEEKS = 16.5;
 
 interface ScatterQuadNode {
@@ -103,11 +105,11 @@ export function ScatterView() {
     };
 
     const sprites: Record<Generation, HTMLCanvasElement> = {
-      DDR4: createCircleSprite(DARK_GEN_COLORS.DDR4, 'rgba(255, 255, 255, 0.55)'),
-      DDR5: createCircleSprite(DARK_GEN_COLORS.DDR5, 'rgba(255, 255, 255, 0.55)'),
+      DDR4: createCircleSprite(DARK_GEN_COLORS.DDR4, 'rgba(19, 19, 22, 0.65)'),
+      DDR5: createCircleSprite(DARK_GEN_COLORS.DDR5, 'rgba(19, 19, 22, 0.65)'),
       'DDR6 (Preview)': createCircleSprite(
         DARK_GEN_COLORS['DDR6 (Preview)'],
-        'rgba(255, 255, 255, 0.55)',
+        'rgba(19, 19, 22, 0.65)',
       ),
     };
     const inactiveSprite = createCircleSprite(SCATTER_INACTIVE_FILL);
@@ -359,7 +361,7 @@ export function ScatterView() {
         .append('g')
         .attr('transform', `translate(${MARGIN.left},${MARGIN.top})`);
 
-      // Critical Zone (< 8 weeks) on the right side of the inverted X axis.
+      // Critical Zone (<= 8 weeks) on the right side of the inverted X axis.
       const critX = xScale(CRITICAL_INVENTORY_WEEKS);
       rootG
         .append('rect')
@@ -367,7 +369,7 @@ export function ScatterView() {
         .attr('y', 0)
         .attr('width', Math.max(0, plotW - critX))
         .attr('height', plotH)
-        .attr('fill', 'rgba(185, 28, 28, 0.055)')
+        .attr('fill', SHORTAGE_TINT)
         .style('pointer-events', 'none');
 
       rootG
@@ -376,37 +378,68 @@ export function ScatterView() {
         .attr('x2', critX)
         .attr('y1', -4)
         .attr('y2', plotH)
-        .attr('stroke', '#B91C1C')
-        .attr('stroke-width', 1.2)
+        .attr('stroke', SHORTAGE_STROKE)
+        .attr('stroke-width', 1.25)
         .attr('stroke-dasharray', '4,3')
         .style('pointer-events', 'none');
 
       rootG
         .append('text')
         .attr('x', (critX + plotW) / 2)
-        .attr('y', -8)
+        .attr('y', -10)
         .attr('text-anchor', 'middle')
-        .attr('fill', '#B91C1C')
-        .attr('font-size', '10px')
+        .attr('fill', SHORTAGE_STROKE)
+        .attr('font-size', '11px')
         .attr('font-weight', '600')
+        .attr('font-family', "'Inter', sans-serif")
         .style('pointer-events', 'none')
         .text('Critical Shortage (≤ 8 wks)');
 
       rootG
         .append('text')
         .attr('x', 4)
-        .attr('y', -8)
+        .attr('y', -10)
         .attr('text-anchor', 'start')
-        .attr('fill', '#52525B')
-        .attr('font-size', '10px')
+        .attr('fill', '#A1A1AA')
+        .attr('font-size', '11px')
+        .attr('font-family', "'JetBrains Mono', monospace")
         .style('pointer-events', 'none')
         .text('2024 → 2026');
 
-      // Axes
-      rootG.append('g').attr('class', 'scatter-grid').attr('transform', `translate(0,${plotH})`)
-        .call(d3.axisBottom(xScale).ticks(6).tickSize(-plotH).tickFormat(() => ''))
-        .call((g) => { g.select('.domain').remove(); g.selectAll('.tick line').attr('stroke', '#F0EEE9'); })
+      // Subtle Graphite Gridlines
+      rootG
+        .append('g')
+        .attr('class', 'scatter-grid')
+        .attr('transform', `translate(0,${plotH})`)
+        .call(
+          d3
+            .axisBottom(xScale)
+            .ticks(6)
+            .tickSize(-plotH)
+            .tickFormat(() => ''),
+        )
+        .call((g) => {
+          g.select('.domain').remove();
+          g.selectAll('.tick line').attr('stroke', '#1F1F24');
+        })
         .style('pointer-events', 'none');
+
+      rootG
+        .append('g')
+        .attr('class', 'scatter-grid-y')
+        .call(
+          d3
+            .axisLeft(yScale)
+            .ticks(5)
+            .tickSize(-plotW)
+            .tickFormat(() => ''),
+        )
+        .call((g) => {
+          g.select('.domain').remove();
+          g.selectAll('.tick line').attr('stroke', '#1F1F24');
+        })
+        .style('pointer-events', 'none');
+
       const xAxisG = rootG
         .append('g')
         .attr('transform', `translate(0,${plotH})`)
@@ -425,21 +458,22 @@ export function ScatterView() {
         .style('pointer-events', 'none');
 
       for (const ag of [xAxisG, yAxisG]) {
-        ag.selectAll('.domain').attr('stroke', '#D4D4D8');
-        ag.selectAll('.tick line').attr('stroke', '#D4D4D8');
+        ag.selectAll('.domain').attr('stroke', '#2E2E35');
+        ag.selectAll('.tick line').attr('stroke', '#2E2E35');
         ag.selectAll('.tick text')
-          .attr('fill', '#52525B')
-          .attr('font-size', '10px')
-          .attr('font-family', 'IBM Plex Mono, monospace');
+          .attr('fill', '#A1A1AA')
+          .attr('font-size', '11px')
+          .attr('font-family', "'JetBrains Mono', monospace");
       }
 
       rootG
         .append('text')
         .attr('x', plotW / 2)
-        .attr('y', plotH + 28)
+        .attr('y', plotH + 31)
         .attr('text-anchor', 'middle')
-        .attr('fill', '#52525B')
-        .attr('font-size', '10.5px')
+        .attr('fill', '#A1A1AA')
+        .attr('font-size', '11px')
+        .attr('font-family', "'Inter', sans-serif")
         .style('pointer-events', 'none')
         .text('Global Inventory Weeks (stock depletion →)');
 
@@ -447,10 +481,11 @@ export function ScatterView() {
         .append('text')
         .attr('transform', 'rotate(-90)')
         .attr('x', -plotH / 2)
-        .attr('y', -36)
+        .attr('y', -40)
         .attr('text-anchor', 'middle')
-        .attr('fill', '#52525B')
-        .attr('font-size', '10.5px')
+        .attr('fill', '#A1A1AA')
+        .attr('font-size', '11px')
+        .attr('font-family', "'Inter', sans-serif")
         .style('pointer-events', 'none')
         .text('Price / GB (USD, log)');
 
@@ -572,15 +607,15 @@ export function ScatterView() {
         .join('path')
         .attr('fill', 'none')
         .attr('stroke', (gen) => DARK_GEN_COLORS[gen])
-        .attr('stroke-width', 2.2)
+        .attr('stroke-width', 2.4)
         .attr('stroke-linecap', 'round')
         .attr('marker-end', (_, idx) => `url(#scatter-arrow-${idx})`);
 
       // Highlight ring for pinnedId ?? hoverId
       focusRing = rootG
         .append('circle')
-        .attr('stroke', '#f8fafc')
-        .attr('stroke-width', 2.4)
+        .attr('stroke', '#F4F4F5')
+        .attr('stroke-width', 2.5)
         .attr('fill-opacity', 0.95)
         .attr('display', 'none')
         .style('pointer-events', 'none');
@@ -629,11 +664,16 @@ export function ScatterView() {
   }, []);
 
   return (
-    <section
-      data-testid="view-scatter"
-      className="editorial-panel"
-    >
-      <div className="panel-heading"><div><span className="panel-index">02</span><h2>Inventory × Price</h2><span className="panel-instruction">Brush to filter · Circle size shows capacity</span></div></div>
+    <section data-testid="view-scatter" className="studio-panel">
+      <div className="panel-heading">
+        <div>
+          <span className="panel-index">02</span>
+          <h2>Inventory × Price</h2>
+          <span className="panel-instruction">
+            Brush to filter · Circle size shows capacity
+          </span>
+        </div>
+      </div>
 
       <div ref={containerRef} className="relative min-h-0 flex-1 overflow-hidden">
         <canvas ref={canvasRef} className="absolute inset-0 block" />

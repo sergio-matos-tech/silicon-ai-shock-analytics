@@ -24,13 +24,15 @@ export class ErrorBoundary extends Component<Props, State> {
       return (
         <div
           role="alert"
-          className="m-4 rounded border border-red-200 bg-red-50 p-4 text-sm text-red-900"
+          className="m-4 rounded-md border border-[#F43F5E]/40 bg-[#18181C] p-4 text-sm text-[#F4F4F5]"
         >
-          <p className="font-semibold">A visualization panel encountered an unexpected error.</p>
-          <p className="mt-1 font-mono text-xs">{this.state.error.message}</p>
+          <p className="font-semibold text-[#FDA4AF]">
+            A visualization panel encountered an unexpected error.
+          </p>
+          <p className="mt-1 font-mono text-xs text-[#A1A1AA]">{this.state.error.message}</p>
           <button
             type="button"
-            className="mt-3 rounded border border-red-300 bg-white px-3 py-1 text-xs font-medium text-red-800 hover:bg-red-100"
+            className="mt-3 rounded border border-[#3A3A42] bg-[#1B1B1F] px-3 py-1.5 text-xs font-medium text-[#F4F4F5] hover:border-[#52525B]"
             onClick={() => this.setState({ error: null })}
           >
             Retry render

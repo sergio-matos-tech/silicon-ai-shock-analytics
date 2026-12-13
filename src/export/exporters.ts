@@ -66,7 +66,7 @@ export async function exportPng(element: HTMLElement): Promise<void> {
   const { toBlob } = await import('html-to-image');
   const blob = await toBlob(element, {
     pixelRatio: 2,
-    backgroundColor: '#F5F4F0',
+    backgroundColor: '#0C0C0E',
     skipFonts: true,
     filter: (node) =>
       !(node instanceof HTMLElement && node.hasAttribute('data-export-exclude')),

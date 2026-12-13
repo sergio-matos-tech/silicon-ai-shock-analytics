@@ -6,7 +6,7 @@ import { useFilterStore } from '../state/useFilterStore';
 import { useSimulationStore } from '../state/useSimulationStore';
 
 export function StoryBar() {
-  const [active, setActive] = useState<StoryId | null>(null);
+  const [active, setActive] = useState<StoryId | null>('overview');
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -38,30 +38,33 @@ export function StoryBar() {
 
   return (
     <nav className="story-bar" aria-label="Guided stories">
-      <span className="story-label">EXPLORE</span>
-      <div className="story-tabs">
-        {STORIES.map((story) => (
-          <button
-            key={story.id}
-            type="button"
-            data-testid={`story-${story.id}`}
-            aria-pressed={active === story.id}
-            onClick={() => {
-              void applyStory(story.id).then((applied) => {
-                if (applied) setActive(story.id);
-              });
-            }}
-          >
-            {story.label}
-          </button>
-        ))}
+      <div className="story-bar-inner">
+        <span className="story-label">Explore</span>
+        <div className="story-tabs">
+          {STORIES.map((story) => (
+            <button
+              key={story.id}
+              type="button"
+              data-testid={`story-${story.id}`}
+              aria-pressed={active === story.id}
+              onClick={() => {
+                void applyStory(story.id).then((applied) => {
+                  if (applied) setActive(story.id);
+                });
+              }}
+            >
+              {story.label}
+            </button>
+          ))}
+        </div>
+        <span className="story-caption">
+          {STORIES.find((s) => s.id === active)?.caption ??
+            'Brush any axis, box-select the scatter plot, or click a heatmap cell.'}
+        </span>
+        <button className="story-share" type="button" onClick={() => void handleShare()}>
+          {copied ? 'Copied' : 'Share Link'}
+        </button>
       </div>
-      <span className="story-caption">
-        {STORIES.find((s) => s.id === active)?.caption ?? 'Choose a story to explore the data.'}
-      </span>
-      <button className="story-share" type="button" onClick={() => void handleShare()}>
-        {copied ? 'Copied' : 'Share Link'}
-      </button>
     </nav>
   );
 }

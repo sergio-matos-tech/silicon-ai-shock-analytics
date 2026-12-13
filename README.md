@@ -1,103 +1,161 @@
 # SiliconAIShock
 
-Explore a 9,787-record synthetic DRAM supply-shock dataset in a coordinated, client-side analytics workspace. Parquet, DuckDB-WASM, D3 Canvas/SVG and an offline-trained model power interactive filtering and what-if scenarios without an application backend.
+**Coordinated Client-Side Visual Analytics & Supply-Shock Simulation for the Global DRAM Crisis (2024–2026)**
+
+Explore **9,787 cleaned DRAM kit listings** across `DDR4`, `DDR5`, and `DDR6 (Preview)` in a zero-backend browser workspace powered by **ZSTD Parquet**, **DuckDB-WASM**, **hybrid HiDPI Canvas + SVG (D3.js v7)**, and an **offline-trained constrained Ridge & logistic shock model**.
 
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
 ![React](https://img.shields.io/badge/React-19-149ECA?logo=react&logoColor=white)
 ![D3](https://img.shields.io/badge/D3.js-7-F9A03C?logo=d3.js&logoColor=white)
-![DuckDB-WASM](https://img.shields.io/badge/DuckDB-WASM-FFF000)
+![DuckDB-WASM](https://img.shields.io/badge/DuckDB--WASM-In--Browser-FFF000?labelColor=18181B)
 ![Python](https://img.shields.io/badge/Python-PyArrow%20%2B%20scikit--learn-3776AB?logo=python&logoColor=white)
+![Tests](https://img.shields.io/badge/Tests-11%20pytest%20%7C%2050%20Vitest%20%7C%206%20Playwright-34D399?labelColor=18181B)
 ![CI](https://github.com/sergio-matos-tech/silicon-ai-shock-analytics/actions/workflows/ci.yml/badge.svg)
 
-[Academic v1 baseline (v1.0-academic)](https://github.com/sergio-matos-tech/silicon-ai-shock-analytics/tree/v1.0-academic)
+[Academic v1 Baseline (`v1.0-academic`)](https://github.com/sergio-matos-tech/silicon-ai-shock-analytics/tree/v1.0-academic) · [Original Academic Report (PDF)](Relatório%20Projeto%20Final%20—%20SiliconAIShock.pdf) · [Developer Context](docs/DEV_CONTEXT.md)
 
-![SiliconAIShock overview](docs/screenshots/overview.png)
+![SiliconAIShock v2 — Warm Graphite Studio Overview](docs/screenshots/overview.png)
 
-## From academic prototype to client-side analytics
+---
 
-| | v1 academic baseline | v2 |
+## Background & Motivation
+
+Between 2024 and 2026, the rapid build-out of Artificial Intelligence training and inference datacenters shifted a large share of semiconductor fab capacity toward **High Bandwidth Memory (HBM)**, pushing wafer utilization higher and compressing global DRAM inventories. Investigating how that supply crunch propagates into pricing and value-per-dollar across **DDR4**, **DDR5**, and **DDR6 (Preview)** in both **Consumer** and **Enterprise/AI** markets requires inspecting three groups of variables simultaneously:
+
+- **Technical specifications:** capacity (`capacity_gb`), transfer rate (`speed_mts`), and real latency (`true_latency_ns`)
+- **Supply-chain indicators:** fab utilization (`fab_utilization_rate`), global inventory (`global_inventory_weeks`), and GPU HBM demand (`gpu_hbm_trend_gb`)
+- **Economic metrics:** kit price (`price_usd`), price per gigabyte (`price_per_gb`), speed premium (`speed_premium_ratio`), and bandwidth per dollar (`bandwidth_per_dollar`)
+
+Isolated charts cannot expose these coupled dynamics (Munzner, 2014; Ward et al., 2015). **SiliconAIShock** began as an academic visual analytics project at **FACOM — Universidade Federal de Uberlândia (UFU)** built exclusively in vanilla D3.js v7 SVG (`v1.0-academic`), grounded in Shneiderman's Visual Information-Seeking Mantra (*overview first, zoom and filter, then details-on-demand*). Because pure SVG DOM rendering degraded over 10,000 polylines, v1 used a two-level 300-kit stratified sample and identified **hybrid HTML5 Canvas rendering for the full 10k dataset** as its primary future work.
+
+**SiliconAIShock v2** directly fulfills that vision and evolves the prototype into a full-scale, client-side analytics platform—keeping the 300-kit stratified sample available alongside the complete **9,787 cleaned records**, adding in-browser **DuckDB-WASM** aggregations, a **Warm Graphite Studio** interface, an interactive **Supply Shock Simulator**, deep-link URL sharing, exports, and automated CI testing.
+
+---
+
+## From Academic Prototype (`v1`) to Client-Side Platform (`v2`)
+
+| Dimension | `v1.0-academic` Baseline | `v2` (Current) |
 |---|---|---|
-| Data | 300 stratified kits | 9,787 cleaned kits, with the 300-kit sample available |
-| Storage and queries | JSON and JavaScript array scans | 327,683-byte ZSTD Parquet and in-browser DuckDB-WASM |
-| Visualization | SVG | HiDPI Canvas and SVG, with a D3 quadtree for scatter interaction |
-| Predictive layer | None | 12,728-byte offline-trained Ridge and logistic model |
-| Exploration | Manual brushing | Guided stories, shareable filters, CSV and PNG export |
-| Runtime | Local Python static server | Static client-side bundle, served over HTTP |
-| Verification | Manual | pytest, Vitest and Playwright E2E; GitHub Actions workflow |
+| **Dataset Scale** | 300 stratified kits (`processed_data.json`) | **9,787 cleaned kits** (with one-click toggle to the exact 300-kit sample) |
+| **Storage & Query Engine** | JSON + client JS array scans | **327.7 kB ZSTD Parquet** + in-browser **DuckDB-WASM** worker & typed `RecordCache` |
+| **Rendering Pipeline** | Pure SVG DOM | **Hybrid HiDPI Canvas + SVG** (generation-batched PCP paths, capacity-sorted sprites, D3 quadtree) |
+| **Workspace & Theme** | Single-viewport academic light grid | **Warm Graphite Studio** full-width layout with 5-tile Top KPI Strip & contextual floating inspector |
+| **Predictive Analytics** | None (descriptive only) | **12.7 kB offline-trained constrained Ridge & logistic shock model** with live `SIM` overlays |
+| **Exploration & Sharing** | Manual brushing & clicking | Guided stories, debounced URL deep-linking, RFC 4180 CSV & 2× HiDPI PNG exports |
+| **Engineering & QA** | Manual inspection | `pytest` (11), `Vitest` (50), `Playwright` E2E (6), TypeScript strict mode, GitHub Actions CI |
+
+---
+
+## Coordinated Views & Visual Design System
+
+All views are coordinated via bidirectional **AND-composed brushing & linking**: items outside the active filter remain visible in low-opacity neutral charcoal (`rgba(161, 161, 170, 0.13)`) to preserve global context, while categorical filters in the Impact Matrix and Star Glyphs keep neighboring cells/groups comparable.
+
+| Component | Visual Metaphor | Encoded Attributes & Scales | Interactions |
+|---|---|---|---|
+| **Top KPI Strip** | 5-tile executive telemetry bar | Active count, shortage-inflated %, median `$/GB` & `2024→2026` jump, global inventory (crimson alert `≤ 8 wks`), fab utilization & HBM/GPU, `BW/$` & median kit specs | Live DuckDB-WASM reactive updates |
+| **01 Parallel Coordinates** | 6-axis Canvas polylines + SVG generation median backbones | `Fab Util`, `Inventory`, `Speed`, `Latency` (linear); `Price/GB`, `BW/$` (log); generation hue | 1D `brushY` on any axis, closest-segment hover, click-to-pin |
+| **02 Inventory × Price** | Continuous Canvas scatterplot + critical zone + `2024→2026` Bézier trajectories | Inverted `Inventory` (X, depletion left→right), `Price/GB` (log Y), `Capacity` (`scaleSqrt` area, 8–512 GB descending z-order) | 2D `brush`, quadtree hover, click-to-pin |
+| **03 Impact Matrix** | 6×6 (+ separated `SIM`) temporal SVG heatmap + `2025-S2` inflection divider | Semester (`24-S1`–`26-S2`), `Generation × Segment`, globally fixed log median `$/GB` scale with automatic CIELAB ink contrast (`d3.lab(bg).l < 60`) | Click cell (`toggleCell`), click generation bar (`toggleGen`) |
+| **04 Star Glyphs** | 6-card responsive small-multiples radar strip | 5 normalized axes (`$/GB`, `Prem`, `Fabs`, `Inv`, `BW/$`) comparing dashed `2024 Baseline` vs. active selection & optional cyan simulated shock | Click card (`toggleGroup`), rich comparison tooltip |
+| **Floating Kit Inspector** | Contextual bottom-right details-on-demand card | Secondary kit telemetry (`kit_id`, `brand`, `die_manufacturer`, `region`, `recommended_usage`, specs, status) | Appears on hover/pin without shifting layout; `Unpin` action |
+
+### Warm Graphite Studio Color Architecture
+
+The interface uses neutral warm-graphite surfaces (`#0C0C0E` canvas, `#131316` panels & KPI tiles, `#18181C`/`#1B1B1F` inner cards & active pills, `#26262B` hairlines) paired with **Inter** and **JetBrains Mono** (`tabular-nums` enforced globally) and non-colliding semantic colors:
+
+- **Generations:** `DDR4` Steel Blue (`#60A5FA`) · `DDR5` Terminal Emerald (`#34D399`) · `DDR6 (Preview)` Studio Violet (`#C084FC`)
+- **Critical Shortage (`≤ 8 wks`):** Crimson (`#F43F5E`) with subtle `rgba(244, 63, 94, 0.08)` zone tint
+- **Impact Matrix Log Ramp:** Custom CIELAB **Obsidian → Copper → Bloomberg Amber-Gold** (`#1D1A17` → `#5C2D0C` → `#B45309` → `#F59E0B` → `#FEF3C7`)
+- **Shock Simulator Overlay:** Crisp Cyan (`#22D3EE`) for the active indicator, `SIM` column border, and ghost radar polygons
+
+---
+
+## Interactive Case Studies & Workflows
+
+### 1. Critical Shortage Escalation (`≤ 8 Weeks Inventory`)
+
+Activating the **Critical Shortage (`≤ 8 wks`)** story applies an inclusive `[0, 8]` weeks brush on Global Inventory in View 01. Across the full dataset, this isolates **3,992 kits**—**100.0% shortage-inflated**—where median inventory drops to **5.48 wks**, median fab utilization rises to **85.7%** (`238 GB` median HBM/GPU), median price more than doubles to **$44.58/GB** (`$3,598` median kit), and bandwidth-per-dollar falls from `27.8` to **12.5 MB/s/$**. On the Impact Matrix, 2024 columns clear completely while critical shortage intensifies sharply after the **2025-S2 inflection**.
+
+![Critical Shortage Selection](docs/screenshots/critical-shortage.png)
+
+### 2. What-If Supply Shock Simulation (`Extreme AI Crunch`)
+
+Opening the **Shock Simulator** loads `shock_model.json` on demand and lets analysts vary **Fab Utilization**, **Global Inventory**, and **GPU HBM Demand** (clamped to observed bounds, or via presets such as *2024 Pre-Crisis*, *2026 Observed*, *Extreme AI Crunch*, and *Supply Relief*). Modeled outcomes render in real time as a separated cyan-bordered **`SIM` column** on the Impact Matrix and **cyan dashed ghost polygons** (`#22D3EE`) across all six Star Glyphs—without mutating active data filters or triggering DuckDB SQL queries.
+
+![Supply Shock Simulator Overlays](docs/screenshots/shock-simulator.png)
+
+### 3. Guided Stories, Deep Links & Exports
+
+- **Guided Stories:** Switch seamlessly between *Overview*, *Critical Shortage (`≤ 8 wks`)*, *DDR5 Enterprise · 2026-S2* (which slices `789` kits and deterministically pins a `512 GB` enterprise kit in the floating inspector), and *Extreme AI Crunch (Simulated)*.
+- **Shareable URLs:** Active dataset mode, brushes, heatmap cell, generation/segment filters, pinned kit ID, and simulator inputs sync to query parameters (debounced `replaceState`) and hydrate cleanly on reload.
+- **Data & Image Export:** Export the active filtered selection as **RFC 4180 CSV** (with spreadsheet formula-injection neutralization) or capture a **2× HiDPI Dashboard PNG** composited on `#0C0C0E` with UI menus automatically excluded.
+
+---
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-  CSV[Raw synthetic CSV] --> ETL[Python validation and ETL]
-  ETL --> PQ[ZSTD Parquet]
-  PQ --> MODEL[Offline model training]
-  MODEL --> JSON[shock_model.json]
-  PQ --> DB[In-memory DuckDB-WASM worker]
-  DB --> CACHE[Record cache]
-  CACHE --> HOT[Hot path: Uint8Array mask and projected Canvas coordinates]
-  DB --> SQL[Analytical path: asynchronous SQL and stale-result guards]
-  JSON --> SIM[Simulation path: independent client-side inference]
-  HOT --> VIEWS[Coordinated views and inspector]
+  CSV[Raw Synthetic CSV<br/>10,000 listings] --> ETL[Python Validation & ETL<br/>PyArrow + Stratified Sampler]
+  ETL --> PQ[ZSTD Parquet<br/>9,787 rows · 327.7 kB]
+  PQ --> MODEL[Offline Training<br/>Constrained Ridge + Logistic]
+  MODEL --> JSON[shock_model.json<br/>12.7 kB + 5 Golden Vectors]
+
+  PQ --> DB[DuckDB-WASM Worker<br/>In-Memory Table]
+  DB --> CACHE[Typed RecordCache<br/>Pre-allocated Uint8Array]
+  CACHE --> HOT[Hot Path · Synchronous<br/>Mask + Canvas Geometry]
+  DB --> SQL[Analytical Path · Async<br/>Throttled SQL + Stale Guard]
+  JSON --> SIM[Simulation Path · Client<br/>Validated 6-Stratum Inference]
+
+  HOT --> VIEWS[Coordinated Canvas/SVG Views<br/>& Floating Inspector]
   SQL --> VIEWS
-  SIM --> OVERLAYS[Heatmap and glyph overlays]
+  SIM --> OVERLAYS[SIM Heatmap Column<br/>& Cyan Glyph Overlays]
 ```
 
-The static application needs an HTTP server for browser module, worker and data loading. DuckDB workers and WASM are bundled locally. Google Fonts are requested for the editorial typography; system fallbacks remain available if they cannot load.
+- **Hot Path (`RecordCache`):** Evaluates bitmasks synchronously over pre-extracted typed columns during continuous brush drags so Canvas views redraw without waiting for SQL round-trips.
+- **Analytical Path (`AnalyticsCoordinator` + `DuckDbRamRepository`):** Runs aggregate SQL queries on an ~80 ms trailing drag throttle (immediate on drag end / discrete clicks), using a monotonic `queryVersion` and pre-execution stale-query short-circuiting to prevent out-of-order overwrites.
+- **Static Deployment:** DuckDB-WASM workers and WASM binaries are bundled locally; any static HTTP server can serve `dist/` without a backend API.
 
-## Explore
+---
 
-**Critical shortage:** the guided story selects inventory at or below eight weeks. In the current dataset, this is 3,992 kits, all labeled shortage-inflated. The filter is inclusive of eight weeks despite the abbreviated button label.
+## Engineering Notes, Measurements & Limitations
 
-![Critical shortage selection](docs/screenshots/critical-shortage.png)
+| Measurement | Observed Result | Context |
+|---|---|---|
+| Parquet / shock model | `327,683` / `12,728` bytes | Published artifacts in `public/data/` |
+| App JS / CSS / lazy export | `89.35` / `28.69` / `13.36` kB | Vite production build (uncompressed; zero chunk warnings) |
+| Selection mask | `0.4 ms` median, `0.6 ms` P95 | 32 Canvas samples, headless Chrome PCP drag |
+| Canvas render | `1.75 ms` median, `38.9 ms` P95 | Individual view samples, same run |
+| SQL refresh | `68.3 ms` median, `95.3 ms` P95 | 11 accepted DuckDB-WASM batches, same run |
+| Six-stratum inference | `0.0050 ms` median | 5,000 warmed Node.js calls |
+| Holdout log-price $R^2$ / risk AUC | `0.9367–0.9583` / `0.9996–1.0000` | Deterministic 80/20 split of synthetic dataset |
+| Automated test suite | **11 pytest, 50 Vitest, 6 Playwright E2E** | Verified locally against production `dist/` |
 
-**Supply-shock simulation:** change utilization, inventory and HBM demand to compare modeled prices, bandwidth per dollar and shortage risk across six strata. A simulated column and indigo polygons provide context alongside observed data.
+> **Data & Model Limitations**
+>
+> The source dataset (*Ultimate Memory Crisis: Hardware Market Dynamics 10k*, Kaggle 2026) is a **synthetic stress benchmark** covering 2024–2026 and includes a hypothetical `DDR6 (Preview)` category. It must not be read as historical market fact. Likewise, the Supply Shock Simulator fits constrained Ridge and logistic regressions to that synthetic benchmark for interactive sensitivity exploration—it is **not** a causal estimator or real-world price forecast. Inputs are individually bounded to observed minima/maxima, though arbitrary combinations can lie outside the joint observed distribution, and some inventory coefficients sit at the constraint boundary.
 
-![Shock simulator overlays](docs/screenshots/shock-simulator.png)
+For architectural invariants, per-stratum holdout metrics, and performance profiling details, see [docs/DEV_CONTEXT.md](docs/DEV_CONTEXT.md).
 
-Share links serialize filters and simulation inputs. Numeric ranges are rounded to two decimals, so restoring a link may slightly shift a brush boundary. CSV export follows RFC 4180 quoting and neutralizes formula-like text; PNG export composes the visible dashboard at 2× resolution.
+---
 
-## Engineering notes and measurements
+## Quick Start
 
-- The record cache evaluates selection masks synchronously; a separate throttled SQL path discards stale results. Discarding a result does not cancel work already queued on the DuckDB connection.
-- Scatter points use capacity-ordered sprites and a quadtree. Preprojected coordinates and cached background layers reduce repeated work during filtering.
-- Supply-direction-constrained Ridge models predict three log targets; logistic models estimate the dataset's shortage label. Five golden vectors check Python/TypeScript inference parity. Some inventory coefficients sit effectively at the constraint boundary.
-- The interface uses a light editorial palette and self-contained SVG/Canvas charts.
-
-| Measurement | Observed result | Context |
-|---|---:|---|
-| Parquet / model | 327,683 / 12,728 bytes | Published artifacts |
-| App JS / lazy export JS | 84.68 / 13.36 kB | Vite production output, uncompressed |
-| Selection mask | 0.4 ms median, 0.6 ms P95 | 32 Canvas samples, headless Chrome drag |
-| Canvas render | 1.75 ms median, 38.9 ms P95 | Individual view samples, same run |
-| SQL refresh | 68.3 ms median, 95.3 ms P95 | 11 accepted batches, same run |
-| Six-stratum inference | 0.0050 ms median | 5,000 warmed Node.js calls, not a browser benchmark |
-| Log-price holdout R² / risk AUC | 0.9367–0.9583 / 0.9996–1.0000 | Random split of synthetic data |
-| Automated tests | 10 pytest, 40 Vitest, 6 Playwright | Local verification |
-
-Measurements are machine- and workload-specific; the previous <25 ms SQL and <10 ms Canvas P95 goals have not been met in the documented headless run. The WASM bundles are also substantial: EH 34.24 MB and MVP 39.36 MB uncompressed.
-
-## Data and model limitations
-
-The Kaggle dataset is a **synthetic stress benchmark**, including 2024–2026 observations and a DDR6 Preview category. It should not be read as real market history. Holdout metrics measure fit to a random split of that synthetic data; the model is not a causal estimate or real-world forecast. Inputs are individually bounded, but combinations can lie outside the jointly observed distribution. The 2024/2026 model baselines are predictions at global feature medians, not observed group median prices.
-
-The academic v1 foundation was developed by Sérgio Henrique Ribeiro Matos, Pedro Souza Ferreira and Mateus Gomes Costa. The frozen tag preserves that baseline.
-
-## Run locally
+### 1. Run the Frontend Locally
 
 ```bash
 npm install
 npm run dev
 ```
 
-For the production bundle:
+Build and preview the production bundle:
 
 ```bash
 npm run build
 npm run preview
 ```
 
-Rebuild and verify the data and model with Python 3.11+:
+### 2. Rebuild Data & Shock Model Artifacts (Python 3.11+)
 
 ```bash
 python -m pip install -r etl/requirements.txt
@@ -106,10 +164,10 @@ python etl/train_shock_model.py
 python -m pytest -v etl/tests/
 ```
 
-Run the frontend checks and capture the showcase images:
+### 3. Run the Full Verification Suite & Regenerate Screenshots
 
 ```bash
-npx tsc --noEmit
+npm run typecheck
 npx vitest run
 npm run build
 npx playwright install chromium
@@ -117,4 +175,17 @@ npm run test:e2e
 node scripts/capture_screenshots.mjs
 ```
 
-The screenshot script uses a 1440 × 900 viewport at 2×, substitutes fallback fonts, and hides variable telemetry so captures are repeatable. See [developer context](docs/DEV_CONTEXT.md) for architecture, model metrics and measurement limitations.
+---
+
+## Credits & References
+
+**Original Academic Foundation (`v1.0-academic`, FACOM — Universidade Federal de Uberlândia / UFU):**
+Developed by **Sérgio Henrique Ribeiro Matos**, **Pedro Souza Ferreira**, and **Mateus Gomes Costa** for the Data Visualization & D3.js coursework (*Relatório Projeto Final — SiliconAIShock*). The frozen `v1.0-academic` tag preserves the original pure-SVG deliverable.
+
+**Key References:**
+- Bostock, M., Ogievetsky, V., & Heer, J. (2011). *D³: Data-Driven Documents*. IEEE TVCG, 17(12), 2301–2309.
+- Inselberg, A. (1985). *The Plane with Parallel Coordinates*. The Visual Computer, 1(2), 69–91.
+- Kaggle (2026). *Ultimate Memory Crisis: Hardware Market Dynamics (10k Dataset)*.
+- Munzner, T. (2014). *Visualization Analysis and Design*. CRC Press.
+- Shneiderman, B. (1996). *The Eyes Have It: A Task by Data Type Taxonomy for Information Visualizations*. IEEE Symposium on Visual Languages, 336–343.
+- Ward, M. O., Grinstein, G., & Keim, D. (2015). *Interactive Data Visualization: Foundations, Techniques, and Applications* (2nd ed.). CRC Press.

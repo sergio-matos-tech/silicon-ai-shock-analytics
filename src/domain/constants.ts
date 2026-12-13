@@ -42,9 +42,9 @@ export const CRITICAL_INVENTORY_WEEKS = 8;
 export const SHORTAGE_INFLATED_STATUS: PriceStatus = 'Shortage-Inflated';
 
 export const GEN_COLORS: Readonly<Record<Generation, string>> = {
-  DDR4: '#1D5B9B',
-  DDR5: '#0F766E',
-  'DDR6 (Preview)': '#C2410C',
+  DDR4: '#60A5FA',
+  DDR5: '#34D399',
+  'DDR6 (Preview)': '#C084FC',
 };
 
 export function genShort(gen: Generation): string {

@@ -19,7 +19,8 @@ async function boot(page: Page, path = '/') {
 test('boots all views with the full dataset and no runtime errors', async ({ page }) => {
   await boot(page);
   await expect(page.getByTestId('inspector-selection-count')).toContainText('9,787');
-  for (const id of ['view-pcp','view-scatter','view-heatmap','view-glyphs','inspector-panel','perf-hud']) {
+  await expect(page.getByTestId('inspector-panel')).toHaveCount(0);
+  for (const id of ['kpi-strip', 'view-pcp', 'view-scatter', 'view-heatmap', 'view-glyphs', 'perf-hud']) {
     const box = await page.getByTestId(id).boundingBox();
     expect(box?.width).toBeGreaterThan(0); expect(box?.height).toBeGreaterThan(0);
   }
@@ -44,6 +45,8 @@ test('story presets select shortage and pin a 512 GB enterprise kit', async ({ p
   await expect(page.getByTestId('hud-counts')).toHaveText('789 / 9,787');
   await expect(page.getByTestId('unpin-kit')).toBeVisible();
   await expect(page.getByTestId('inspector-panel')).toContainText('512 GB');
+  await page.getByTestId('unpin-kit').click();
+  await expect(page.getByTestId('inspector-panel')).toHaveCount(0);
 });
 
 test('simulation overlays appear and Reset removes them', async ({ page }) => {
@@ -52,7 +55,7 @@ test('simulation overlays appear and Reset removes them', async ({ page }) => {
   await expect(page.getByTestId('simulator-drawer')).toBeVisible();
   await expect(page.getByTestId('sim-heatmap-column').locator('rect')).toHaveCount(6);
   await expect(page.getByTestId('sim-glyph-polygon')).toHaveCount(6);
-  await expect(page.getByTestId('sim-glyph-polygon').first()).toHaveAttribute('stroke', '#4338CA');
+  await expect(page.getByTestId('sim-glyph-polygon').first()).toHaveAttribute('stroke', '#22D3EE');
   await page.getByRole('button', { name: 'Close simulator' }).click();
   await page.getByTestId('reset-filters').click();
   await expect(page.getByTestId('sim-heatmap-column')).toHaveCount(0);
