@@ -1,9 +1,10 @@
 import { useEffect, useRef } from 'react';
 import * as d3 from 'd3';
 
-import { analyticsCoordinator } from '../../data/analyticsCoordinator';
+import { analyticsCoordinator } from '../../application/analyticsCoordinator';
 import { recordCache } from '../../data/recordCache';
 import { CRITICAL_INVENTORY_WEEKS, GENERATIONS } from '../../domain/constants';
+import { hasFilterStateChanged } from '../../domain/filterUtils';
 import type {
   DatasetMode,
   Generation,
@@ -169,7 +170,7 @@ export function ScatterView() {
       bctx.restore();
     };
 
-    const drawCanvas = () => {
+    const drawCanvas = (frameTime?: number) => {
       rafId = null;
       if (!ctx || !xScale || !yScale || plotW <= 0 || plotH <= 0 || !recordCache.isLoaded()) return;
 
@@ -228,6 +229,7 @@ export function ScatterView() {
         activeCount,
         totalCount,
         !useFilterStore.getState().isInteracting,
+        frameTime,
       );
     };
 
@@ -388,7 +390,7 @@ export function ScatterView() {
         .attr('font-size', '10px')
         .attr('font-weight', '600')
         .style('pointer-events', 'none')
-        .text('Critical Shortage (< 8 wks)');
+        .text('Critical Shortage (≤ 8 wks)');
 
       rootG
         .append('text')
@@ -593,13 +595,7 @@ export function ScatterView() {
     const stopResize = observeContainerSize(container, rebuildScene);
 
     const unsubFilter = useFilterStore.subscribe((state, prev) => {
-      const filterChanged =
-        state.datasetMode !== prev.datasetMode ||
-        state.pcp !== prev.pcp ||
-        state.box !== prev.box ||
-        state.cell !== prev.cell ||
-        state.gen !== prev.gen ||
-        state.segment !== prev.segment;
+      const filterChanged = hasFilterStateChanged(state, prev);
 
       if (filterChanged) {
         if (state.box !== prev.box) {

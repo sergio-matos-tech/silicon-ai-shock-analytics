@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import type { RamRepository } from '../data/ramRepository';
+import { DEFAULT_FILTER_STATE } from '../domain/filterUtils';
 import type {
   FilterState,
   GenerationMedianMetric,
@@ -12,7 +14,6 @@ import type {
 } from '../domain/types';
 import type { AnalyticsSnapshot } from '../state/useAnalyticsStore';
 import { AnalyticsCoordinator } from './analyticsCoordinator';
-import type { RamRepository } from './ramRepository';
 
 function makeSummary(filteredCount: number): SummaryMetrics {
   return {
@@ -53,15 +54,6 @@ function createDeferred<T>(): Deferred<T> {
   return { promise, resolve };
 }
 
-const BASE_FILTER: FilterState = {
-  datasetMode: 'full',
-  pcp: {},
-  box: null,
-  cell: null,
-  gen: null,
-  segment: null,
-};
-
 describe('AnalyticsCoordinator', () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -98,19 +90,16 @@ describe('AnalyticsCoordinator', () => {
       onError: () => {},
     });
 
-    // Launch query #1 (slow) and query #2 (fast) concurrently.
-    const p1 = coordinator.execute({ ...BASE_FILTER, gen: 'DDR4' });
-    const p2 = coordinator.execute({ ...BASE_FILTER, gen: 'DDR5' });
+    const p1 = coordinator.execute({ ...DEFAULT_FILTER_STATE, gen: 'DDR4' });
+    const p2 = coordinator.execute({ ...DEFAULT_FILTER_STATE, gen: 'DDR5' });
 
     expect(coordinator.getCurrentVersion()).toBe(2);
 
-    // Query #2 resolves FIRST.
     fastSecond.resolve(wrap(makeSummary(6885)));
     expect(await p2).toBe(true);
     expect(applied).toHaveLength(1);
     expect(applied[0]!.summary.filteredCount).toBe(6885);
 
-    // Query #1 resolves LATER — must be discarded and NOT overwrite #2.
     slowFirst.resolve(wrap(makeSummary(2454)));
     expect(await p1).toBe(false);
     expect(applied).toHaveLength(1);
@@ -140,24 +129,21 @@ describe('AnalyticsCoordinator', () => {
       onError: () => {},
     });
 
-    // Initial discrete commit sets lastDispatchTime.
-    coordinator.schedule({ ...BASE_FILTER, gen: null }, false);
+    coordinator.schedule({ ...DEFAULT_FILTER_STATE, gen: null }, false);
     await Promise.resolve();
     expect(executedGens).toEqual([null]);
 
-    // Rapid drag ticks within 80ms coalesce into one trailing execution.
-    coordinator.schedule({ ...BASE_FILTER, gen: 'DDR4' }, true);
-    coordinator.schedule({ ...BASE_FILTER, gen: 'DDR5' }, true);
-    coordinator.schedule({ ...BASE_FILTER, gen: 'DDR6 (Preview)' }, true);
+    coordinator.schedule({ ...DEFAULT_FILTER_STATE, gen: 'DDR4' }, true);
+    coordinator.schedule({ ...DEFAULT_FILTER_STATE, gen: 'DDR5' }, true);
+    coordinator.schedule({ ...DEFAULT_FILTER_STATE, gen: 'DDR6 (Preview)' }, true);
     expect(executedGens).toEqual([null]);
 
     vi.advanceTimersByTime(85);
     await Promise.resolve();
     expect(executedGens).toEqual([null, 'DDR6 (Preview)']);
 
-    // Drag tick followed immediately by drag end cancels throttle and runs immediately.
-    coordinator.schedule({ ...BASE_FILTER, gen: 'DDR4' }, true);
-    coordinator.schedule({ ...BASE_FILTER, gen: 'DDR5' }, false);
+    coordinator.schedule({ ...DEFAULT_FILTER_STATE, gen: 'DDR4' }, true);
+    coordinator.schedule({ ...DEFAULT_FILTER_STATE, gen: 'DDR5' }, false);
     await Promise.resolve();
     expect(executedGens).toEqual([null, 'DDR6 (Preview)', 'DDR5']);
 
@@ -184,11 +170,46 @@ describe('AnalyticsCoordinator', () => {
       onQueryStateChange: () => {},
       onError: () => {},
     });
-    const first = coordinator.execute(BASE_FILTER);
-    coordinator.schedule({ ...BASE_FILTER, gen: 'DDR5' }, true);
+    const first = coordinator.execute(DEFAULT_FILTER_STATE);
+    coordinator.schedule({ ...DEFAULT_FILTER_STATE, gen: 'DDR5' }, true);
     slow.resolve(wrap(makeSummary(9787)));
     expect(await first).toBe(false);
     expect(applied).toHaveLength(0);
     coordinator.stop();
+  });
+
+  it('clears querying state on stop() and deduplicates multi-view rAF frames for FPS', async () => {
+    const slow = createDeferred<TimedQueryResult<SummaryMetrics>>();
+    const queryStates: boolean[] = [];
+    const repo: RamRepository = {
+      getSummaryMetrics: () => slow.promise,
+      getHeatmapMetrics: async () => wrap([]),
+      getGlyphMetrics: async () => wrap([]),
+      getGenerationMedians: async () => wrap([]),
+      getScatterTrajectories: async () => wrap([]),
+      getFilteredKits: async () => wrap([]),
+      getKitById: async () => wrap(null),
+    };
+    const coordinator = new AnalyticsCoordinator({
+      repository: repo,
+      onSnapshot: () => {},
+      onQueryStateChange: (q) => queryStates.push(q),
+      onError: () => {},
+    });
+
+    const pending = coordinator.execute(DEFAULT_FILTER_STATE);
+    expect(queryStates).toEqual([true]);
+    coordinator.stop();
+    expect(queryStates).toEqual([true, false]);
+    slow.resolve(wrap(makeSummary(10)));
+    expect(await pending).toBe(false);
+
+    const { useAnalyticsStore } = await import('../state/useAnalyticsStore');
+    for (let f = 0; f < 10; f++) {
+      const frameTime = 1000 + f * (1000 / 60);
+      coordinator.recordCanvasFrame(1.5, 0.3, 100, 100, false, frameTime);
+      coordinator.recordCanvasFrame(1.2, 0.3, 100, 100, f === 9, frameTime);
+    }
+    expect(useAnalyticsStore.getState().fps).toBe(60);
   });
 });

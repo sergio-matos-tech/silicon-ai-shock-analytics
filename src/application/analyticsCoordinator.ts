@@ -1,10 +1,12 @@
+import { StaleQueryError } from '../data/duckdbClient';
+import { ramRepository, type RamRepository } from '../data/ramRepository';
+import { hasFilterStateChanged } from '../domain/filterUtils';
 import type { FilterState } from '../domain/types';
 import {
   useAnalyticsStore,
   type AnalyticsSnapshot,
 } from '../state/useAnalyticsStore';
 import { selectFilterState, useFilterStore } from '../state/useFilterStore';
-import { ramRepository, type RamRepository } from './ramRepository';
 
 export interface AnalyticsCoordinatorOptions {
   readonly repository?: RamRepository;
@@ -67,19 +69,13 @@ export class AnalyticsCoordinator {
 
     this.unsubscribeFilter = useFilterStore.subscribe((state, prev) => {
       const filterChanged =
-        state.datasetMode !== prev.datasetMode ||
-        state.pcp !== prev.pcp ||
-        state.box !== prev.box ||
-        state.cell !== prev.cell ||
-        state.gen !== prev.gen ||
-        state.segment !== prev.segment ||
+        hasFilterStateChanged(state, prev) ||
         (prev.isInteracting && !state.isInteracting);
 
       if (!filterChanged) return;
       this.schedule(selectFilterState(state), state.isInteracting);
     });
 
-    // Run initial query immediately for the current filter state.
     const initial = useFilterStore.getState();
     this.schedule(selectFilterState(initial), false);
   }
@@ -95,18 +91,11 @@ export class AnalyticsCoordinator {
       this.throttleTimer = null;
     }
     this.pendingFilter = null;
-    // Invalidate any in-flight queries.
     this.queryVersion += 1;
+    this.onQueryStateChange(false);
   }
 
-  /**
-   * Schedules a DuckDB-WASM analytical batch.
-   * - `isInteracting = true`: ~80ms trailing throttle during drag.
-   * - `isInteracting = false`: immediate execution (canceling pending timer).
-   */
   schedule(filter: FilterState, isInteracting: boolean): void {
-    // Invalidate in-flight work immediately, including while a new drag is
-    // waiting for the trailing timer. Dispatch alone is too late.
     this.queryVersion += 1;
     if (!isInteracting) {
       if (this.throttleTimer !== null) {
@@ -147,16 +136,16 @@ export class AnalyticsCoordinator {
 
     try {
       const start = performance.now();
+      const queryOptions = { shouldRun: () => version === this.queryVersion };
       const [summaryRes, heatmapRes, glyphRes, mediansRes, trajectoriesRes] =
         await Promise.all([
-          this.repository.getSummaryMetrics(filter),
-          this.repository.getHeatmapMetrics(filter),
-          this.repository.getGlyphMetrics(filter),
-          this.repository.getGenerationMedians(filter),
-          this.repository.getScatterTrajectories(filter),
+          this.repository.getSummaryMetrics(filter, queryOptions),
+          this.repository.getHeatmapMetrics(filter, queryOptions),
+          this.repository.getGlyphMetrics(filter, queryOptions),
+          this.repository.getGenerationMedians(filter, queryOptions),
+          this.repository.getScatterTrajectories(filter, queryOptions),
         ]);
 
-      // Race-safety guard: discard stale out-of-order response.
       if (version !== this.queryVersion) {
         return false;
       }
@@ -186,7 +175,7 @@ export class AnalyticsCoordinator {
       }
       return true;
     } catch (err) {
-      if (version !== this.queryVersion) {
+      if (version !== this.queryVersion || err instanceof StaleQueryError) {
         return false;
       }
       this.onError(err instanceof Error ? err.message : String(err));
@@ -194,26 +183,28 @@ export class AnalyticsCoordinator {
     }
   }
 
-  /**
-   * Records a Canvas frame render duration and updates rolling FPS telemetry
-   * without spamming React re-renders on every frame.
-   */
   recordCanvasFrame(
     renderMs: number,
     maskMs: number,
     activeCount?: number,
     totalCount?: number,
     forceFlush = false,
+    frameTime?: number,
   ): void {
     if (typeof location !== 'undefined' && new URLSearchParams(location.search).has('diagnostics')) {
       globalThis.dispatchEvent(new CustomEvent('silicon-frame', { detail: { maskMs, renderMs } }));
     }
     const now = performance.now();
+    const frameTs = frameTime ?? now;
     this.latestRenderMs = renderMs;
-    this.frameTimestamps.push(now);
+    if (
+      this.frameTimestamps.length === 0 ||
+      frameTs > this.frameTimestamps[this.frameTimestamps.length - 1]!
+    ) {
+      this.frameTimestamps.push(frameTs);
+    }
 
-    // Keep rolling 1-second window for FPS calculation.
-    const cutoff = now - 1000;
+    const cutoff = frameTs - 1000;
     while (this.frameTimestamps.length > 0 && this.frameTimestamps[0]! < cutoff) {
       this.frameTimestamps.shift();
     }

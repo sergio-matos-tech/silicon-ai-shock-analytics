@@ -1,9 +1,10 @@
 import { useEffect, useRef } from 'react';
 import * as d3 from 'd3';
 
-import { analyticsCoordinator } from '../../data/analyticsCoordinator';
+import { analyticsCoordinator } from '../../application/analyticsCoordinator';
 import { recordCache } from '../../data/recordCache';
 import { GENERATIONS, PCP_AXES } from '../../domain/constants';
+import { hasFilterStateChanged } from '../../domain/filterUtils';
 import type {
   DatasetMode,
   Generation,
@@ -23,6 +24,7 @@ import {
   resetAndClearCanvas,
   setupHiDpiCanvas,
 } from '../../viz/canvasUtils';
+import { hitTestPcpPolyline } from '../../viz/hitTesting';
 import {
   DARK_GEN_COLORS,
   DARK_HALO_STROKE,
@@ -178,7 +180,7 @@ export function ParallelCoordinatesView() {
       bctx.restore();
     };
 
-    const drawCanvas = () => {
+    const drawCanvas = (frameTime?: number) => {
       rafId = null;
       if (!ctx || !yScales || plotW <= 0 || plotH <= 0 || !recordCache.isLoaded()) return;
 
@@ -240,6 +242,7 @@ export function ParallelCoordinatesView() {
         activeCount,
         totalCount,
         !useFilterStore.getState().isInteracting,
+        frameTime,
       );
     };
 
@@ -327,39 +330,18 @@ export function ParallelCoordinatesView() {
     };
 
     const hitTestNearestLine = (mx: number, my: number): RamKit | null => {
-      if (mx < 0 || mx > plotW || my < 0 || my > plotH || cachedRecords.length === 0) {
-        return null;
-      }
-      // Locate segment [segIdx, segIdx + 1] containing mx.
-      let segIdx = 0;
-      for (let a = 0; a < NUM_AXES - 1; a += 1) {
-        if (mx >= xPositions[a]! && mx <= xPositions[a + 1]!) {
-          segIdx = a;
-          break;
-        }
-      }
-      const x0 = xPositions[segIdx]!;
-      const x1 = xPositions[segIdx + 1]!;
-      const t = x1 > x0 ? (mx - x0) / (x1 - x0) : 0;
-
-      let bestIdx = -1;
-      let bestDist = 11; // 11px vertical tolerance
-      const n = cachedRecords.length;
-
-      for (let i = 0; i < n; i += 1) {
-        if (lastMask[i] !== 1) continue;
-        const offset = i * NUM_AXES;
-        const y0 = yCoords[offset + segIdx]!;
-        const y1 = yCoords[offset + segIdx + 1]!;
-        const lineY = y0 + t * (y1 - y0);
-        const dist = Math.abs(my - lineY);
-        if (dist < bestDist) {
-          bestDist = dist;
-          bestIdx = i;
-        }
-      }
-
-      return bestIdx >= 0 ? cachedRecords[bestIdx]! : null;
+      const idx = hitTestPcpPolyline({
+        mx,
+        my,
+        plotW,
+        plotH,
+        numAxes: NUM_AXES,
+        recordCount: cachedRecords.length,
+        xPositions,
+        yCoords,
+        mask: lastMask,
+      });
+      return idx >= 0 ? cachedRecords[idx]! : null;
     };
 
     const rebuildScene = (width: number, height: number) => {
@@ -584,13 +566,7 @@ export function ParallelCoordinatesView() {
     const stopResize = observeContainerSize(container, rebuildScene);
 
     const unsubFilter = useFilterStore.subscribe((state, prev) => {
-      const filterChanged =
-        state.datasetMode !== prev.datasetMode ||
-        state.pcp !== prev.pcp ||
-        state.box !== prev.box ||
-        state.cell !== prev.cell ||
-        state.gen !== prev.gen ||
-        state.segment !== prev.segment;
+      const filterChanged = hasFilterStateChanged(state, prev);
 
       if (filterChanged) {
         if (state.pcp !== prev.pcp) {
