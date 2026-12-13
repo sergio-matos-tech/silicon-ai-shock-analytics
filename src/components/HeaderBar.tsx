@@ -1,0 +1,30 @@
+import { GENERATIONS, GEN_COLORS, genShort } from '../domain/constants';
+import { selectActiveGeneration, selectHasActiveFilters, useFilterStore } from '../state/useFilterStore';
+
+export function HeaderBar() {
+  const mode = useFilterStore((s) => s.datasetMode);
+  const setMode = useFilterStore((s) => s.setDatasetMode);
+  const activeGen = useFilterStore(selectActiveGeneration);
+  const toggleGen = useFilterStore((s) => s.toggleGen);
+  const hasFilters = useFilterStore(selectHasActiveFilters);
+  const pinnedId = useFilterStore((s) => s.pinnedId);
+  const reset = useFilterStore((s) => s.resetFilters);
+  return (
+    <header data-testid="header-bar" className="masthead">
+      <div className="masthead-brand">
+        <h1>SiliconAIShock</h1><span className="masthead-slash">/</span>
+        <span className="masthead-subtitle">DRAM Supply &amp; Pricing (2024–2026)</span>
+      </div>
+      <div className="masthead-controls">
+        <div className="mode-toggle" aria-label="Dataset">
+          <button type="button" data-testid="mode-full" aria-pressed={mode === 'full'} onClick={() => { if (mode !== 'full') setMode('full'); }}>Full (9,787)</button>
+          <button type="button" data-testid="mode-stratified" aria-pressed={mode === 'stratified'} onClick={() => { if (mode !== 'stratified') setMode('stratified'); }}>Stratified (300)</button>
+        </div>
+        <div className="generation-controls" aria-label="Generation filters">
+          {GENERATIONS.map((gen) => <button key={gen} type="button" data-testid={`gen-pill-${genShort(gen).toLowerCase()}`} aria-pressed={activeGen === gen} onClick={() => toggleGen(gen)}><span style={{ background: GEN_COLORS[gen] }} />{genShort(gen)}</button>)}
+        </div>
+        <button type="button" data-testid="reset-filters" className="reset-button" disabled={!hasFilters && pinnedId === null} onClick={reset}>Reset</button>
+      </div>
+    </header>
+  );
+}

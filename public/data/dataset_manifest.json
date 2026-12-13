@@ -1,0 +1,101 @@
+{
+  "schema_version": "2.0.0",
+  "build_timestamp": "2026-12-12T21:38:55.184139+00:00",
+  "source_file": "data/raw/Ultimate_Memory_Shortage_Crisis_Dataset_10k.csv",
+  "parquet_file": "data/dram_market.parquet",
+  "parquet_size_bytes": 327683,
+  "raw_row_count": 10000,
+  "dropped": {
+    "listing_error": 208,
+    "post_2026": 5,
+    "overlap": 0,
+    "total": 213
+  },
+  "clean_row_count": 9787,
+  "stratified_sample_count": 300,
+  "generations": {
+    "DDR4": 2454,
+    "DDR5": 6885,
+    "DDR6 (Preview)": 448
+  },
+  "market_segments": {
+    "Consumer": 3487,
+    "Enterprise/AI": 6300
+  },
+  "strata_breakdown": {
+    "full": {
+      "DDR4|Consumer": 1310,
+      "DDR4|Enterprise/AI": 1144,
+      "DDR5|Consumer": 2073,
+      "DDR5|Enterprise/AI": 4812,
+      "DDR6 (Preview)|Consumer": 104,
+      "DDR6 (Preview)|Enterprise/AI": 344
+    },
+    "stratified": {
+      "DDR4|Consumer": 45,
+      "DDR4|Enterprise/AI": 42,
+      "DDR5|Consumer": 57,
+      "DDR5|Enterprise/AI": 100,
+      "DDR6 (Preview)|Consumer": 26,
+      "DDR6 (Preview)|Enterprise/AI": 30
+    }
+  },
+  "semesters": [
+    "2024-S1",
+    "2024-S2",
+    "2025-S1",
+    "2025-S2",
+    "2026-S1",
+    "2026-S2"
+  ],
+  "date_bounds": {
+    "min": "2024-01-01",
+    "max": "2026-12-31"
+  },
+  "numeric_bounds": {
+    "year": {
+      "min": 2024,
+      "max": 2026
+    },
+    "capacity_gb": {
+      "min": 8,
+      "max": 512
+    },
+    "speed_mts": {
+      "min": 2133,
+      "max": 21000
+    },
+    "true_latency_ns": {
+      "min": 5.7143,
+      "max": 20.628201
+    },
+    "price_per_gb": {
+      "min": 3.09,
+      "max": 310.410004
+    },
+    "price_usd": {
+      "min": 24.75,
+      "max": 77157.382812
+    },
+    "bandwidth_per_dollar": {
+      "min": 1.0045,
+      "max": 1395.861328
+    },
+    "speed_premium_ratio": {
+      "min": 0.9602,
+      "max": 11.3059
+    },
+    "global_inventory_weeks": {
+      "min": 2.0,
+      "max": 16.200001
+    },
+    "fab_utilization_rate": {
+      "min": 0.5,
+      "max": 0.9496
+    },
+    "gpu_hbm_trend_gb": {
+      "min": 40.0,
+      "max": 289.769989
+    }
+  }
+}

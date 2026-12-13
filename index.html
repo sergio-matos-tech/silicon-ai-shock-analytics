@@ -1,72 +1,16 @@
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SiliconAIShock — Crise de Memória DRAM (2024–2026)</title>
-  <link rel="stylesheet" href="css/style.css" />
-  <script src="lib/d3.v7.min.js"></script>
-</head>
-<body>
-  <header class="topbar">
-    <div class="brand-block">
-      <span class="brand-dot"></span>
-      <h1>SiliconAIShock <small>Crise Global de Memória DRAM (2024–2026)</small></h1>
-    </div>
-
-    <div id="legend" class="legend" title="Clique em uma geração para filtrar"></div>
-
-    <div class="topbar-right">
-      <div id="active-filters" class="filter-chips"></div>
-      <span id="count" class="kit-counter"></span>
-      <button id="btn-reset" type="button" disabled>Limpar filtros</button>
-    </div>
-  </header>
-
-  <main id="dashboard" class="dashboard">
-    <section class="panel panel-pcp">
-      <h2>
-        <span class="step-badge">A</span>
-        Coordenadas Paralelas <small>arraste nos eixos para filtrar · linhas fortes = mediana da geração</small>
-      </h2>
-      <div id="view-pcp" class="view"></div>
-    </section>
-
-    <aside class="panel panel-details">
-      <h2>
-        <span class="step-badge">i</span>
-        Detalhes do Kit <small>passe o mouse ou clique para fixar</small>
-      </h2>
-      <div id="details" class="details"></div>
-    </aside>
-
-    <section class="panel panel-scatter">
-      <h2>
-        <span class="step-badge">B</span>
-        Estoque × Preço <small>seleção 2D · raio = capacidade · setas = fluxo 24→26</small>
-      </h2>
-      <div id="view-scatter" class="view"></div>
-    </section>
-
-    <section class="panel panel-heatmap">
-      <h2>
-        <span class="step-badge">C</span>
-        Matriz de Impacto <small>mediana US$/GB por semestre · clique na célula</small>
-      </h2>
-      <div id="view-heatmap" class="view"></div>
-    </section>
-
-    <section class="panel panel-glyphs">
-      <h2>
-        <span class="step-badge">D</span>
-        Glifos Estelares <small>2024 tracejado vs. 2026 preenchido · clique para filtrar</small>
-      </h2>
-      <div id="view-glyphs" class="view"></div>
-    </section>
-  </main>
-
-  <div id="tooltip" class="tooltip hidden"></div>
-
-  <script type="module" src="js/main.js"></script>
-</body>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:wght@600&display=swap" rel="stylesheet" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>SiliconAIShock v2 — DRAM Shortage Telemetry Platform</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
 </html>
