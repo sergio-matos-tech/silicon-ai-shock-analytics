@@ -2,9 +2,9 @@
 
 ## Status
 
-Phase 1 is complete. Phase 2 is committed on `feat/phase-2-hybrid-canvas-svg`; its performance targets remain open. Phase 3 is in progress on `feat/phase-3-shock-simulator` and is not committed.
+Phase 1 is complete. Phase 2 is committed on `feat/phase-2-hybrid-canvas-svg`; its performance targets remain open. Phase 3 is committed on `feat/phase-3-shock-simulator`. Phase 4 is in progress on `feat/phase-4-stories-urls-export` and is not committed.
 
-Future work: Phase 4 adds story presets, URL filter serialization, EN/PT-BR, and exports; Phase 5 adds Playwright E2E, CI, Vercel deployment, and demo assets.
+Future work: Phase 5 adds Playwright E2E, CI, Vercel deployment, and demo assets. The Phase 4 brief keeps the interface in English; there is no language switcher.
 
 ## Map and data flow
 
@@ -49,6 +49,14 @@ The model is descriptive of a synthetic dataset, not a causal estimate or foreca
 Holdout log-price R² / original-price MAE / risk AUC: DDR4 Consumer .9583 / $0.99 / .9998; DDR4 Enterprise .9480 / $1.91 / .9998; DDR5 Consumer .9566 / $2.11 / .9996; DDR5 Enterprise .9536 / $4.13 / .9996; DDR6 Consumer .9557 / $6.55 / 1.0000; DDR6 Enterprise .9367 / $17.12 / 1.0000. Random holdout accuracy on synthetic data does not establish real-world validity. Artifact: 12,728 bytes, 7,829 train / 1,958 test.
 
 On 2026-12-12, 5,000 warmed Node.js inference calls took median 0.0050 ms and P95 0.0074 ms (machine-specific, not browser timing). A headless Chrome test of the production build opened the drawer, selected Extreme AI Crunch and dragged an inventory slider: six SIM cells, six simulated glyphs, zero observed SQL completion events or Canvas frame events, and zero console/page errors. SQL completion events do not instrument the DuckDB connection itself.
+
+## Phase 4 stories and exports
+
+`src/state/storyPresets.ts` applies coordinated story state and resolves the largest 2026-S2 DDR5 Enterprise kit deterministically. The story label explicitly names 2026-S2: an earlier brief called it 2025-S2 but specified a 2026-S2 cell. The shortage story uses inclusive `[0, 8]`; avoid describing it as strictly below 8 when interpreting the count. `StoryBar.tsx` offers stories and clipboard sharing.
+
+`src/state/urlSync.ts` validates `mode`, `gen`, `seg`, `cell`, `pcp`, `scatter`, `pin`, and `sim` query parameters; hydrates once after data and, when needed, model loading; and debounces `replaceState` by 250 ms. Default state is omitted. The share button serializes current state directly so it does not copy a pending stale URL. `src/export/exporters.ts` exports selected cached rows as RFC 4180 CSV with formula-string neutralization, and lazily loads `html-to-image` to compose a 2× dashboard PNG. PNG export skips webfont embedding to avoid external network requests during export and may use a local fallback font.
+
+Headless Chrome on the production build restored the DDR5 Enterprise 2026-S2 link to 789 kits; the shortage story selected 3,992 kits (100% shortage-inflated) and its CSV contained 3,992 data rows. The inflection story pinned a matching 512 GB kit; the simulation story showed six SIM cells and six simulated polygons. A 3,168 × 1,810 PNG contained nonuniform pixels and visually included both Canvas views and both SVG views. `npm audit --omit=dev` reported no production dependency vulnerabilities at verification time.
 
 ## Measurements (headless Chrome, 1600 x 1000, local static `dist`, 2026-12-12)
 

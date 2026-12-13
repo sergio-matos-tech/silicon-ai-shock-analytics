@@ -1,6 +1,7 @@
 import { GENERATIONS, GEN_COLORS, genShort } from '../domain/constants';
 import { selectActiveGeneration, selectHasActiveFilters, useFilterStore } from '../state/useFilterStore';
 import { useSimulationStore } from '../state/useSimulationStore';
+import { ExportMenu } from './ExportMenu';
 
 export function HeaderBar() {
   const mode = useFilterStore((s) => s.datasetMode);
@@ -27,6 +28,7 @@ export function HeaderBar() {
           {GENERATIONS.map((gen) => <button key={gen} type="button" data-testid={`gen-pill-${genShort(gen).toLowerCase()}`} aria-pressed={activeGen === gen} onClick={() => toggleGen(gen)}><span style={{ background: GEN_COLORS[gen] }} />{genShort(gen)}</button>)}
         </div>
         <button type="button" data-testid="open-simulator" className={`simulator-trigger ${simulationEnabled ? 'active' : ''}`} onClick={openSimulator}>{simulationEnabled && <span />}Shock Simulator</button>
+        <ExportMenu />
         <button type="button" data-testid="reset-filters" className="reset-button" disabled={!hasFilters && pinnedId === null} onClick={reset}>Reset</button>
       </div>
     </header>

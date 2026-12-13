@@ -5,6 +5,7 @@ import { HeaderBar } from './components/HeaderBar';
 import { InspectorPanel } from './components/InspectorPanel';
 import { StatusFooter } from './components/StatusFooter';
 import { ShockSimulatorDrawer } from './components/ShockSimulatorDrawer';
+import { StoryBar } from './components/StoryBar';
 import { HeatmapView } from './components/views/HeatmapView';
 import { ParallelCoordinatesView } from './components/views/ParallelCoordinatesView';
 import { ScatterView } from './components/views/ScatterView';
@@ -16,6 +17,7 @@ import { recordCache } from './data/recordCache';
 import { buildWhereClause } from './data/sqlBuilder';
 import type { DatasetManifest, FilterState, NumericRange } from './domain/types';
 import { useAnalyticsStore } from './state/useAnalyticsStore';
+import { hydrateShareState, startUrlSync } from './state/urlSync';
 
 const UNFILTERED_FULL: FilterState = {
   datasetMode: 'full',
@@ -32,6 +34,7 @@ export default function App() {
 
   useEffect(() => {
     let cancelled = false;
+    let stopUrlSync: (() => void) | undefined;
 
     async function bootstrapPlatform() {
       try {
@@ -50,6 +53,9 @@ export default function App() {
         if (cancelled) return;
 
         recordCache.load(allKitsRes.data);
+        await hydrateShareState(location.search);
+        if (cancelled) return;
+        stopUrlSync = startUrlSync();
 
         // Explicitly opt-in diagnostics for reproducible browser verification.
         if (new URLSearchParams(location.search).has('diagnostics')) {
@@ -93,12 +99,14 @@ export default function App() {
     return () => {
       cancelled = true;
       analyticsCoordinator.stop();
+      stopUrlSync?.();
     };
   }, []);
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#F5F4F0] text-[#18181B] lg:h-screen lg:overflow-hidden">
+    <div id="dashboard-export" className="flex min-h-screen flex-col bg-[#F5F4F0] text-[#18181B] lg:h-screen lg:overflow-hidden">
       <HeaderBar />
+      <StoryBar />
 
       {(bootError || queryError) && (
         <div
