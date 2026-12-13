@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef } from 'react';
 import * as d3 from 'd3';
 
 import { recordCache } from '../../data/recordCache';
-import { hasRangeOrCellFilter } from '../../data/sqlBuilder';
 import { genShort, segShort } from '../../domain/constants';
+import { hasRangeOrCellFilter } from '../../domain/filterUtils';
 import type { GlyphAxisMetrics, GlyphMetric } from '../../domain/types';
 import { useAnalyticsStore } from '../../state/useAnalyticsStore';
 import { useSimulationStore } from '../../state/useSimulationStore';
@@ -13,7 +13,7 @@ import {
   selectFilterState,
   useFilterStore,
 } from '../../state/useFilterStore';
-import { observeContainerSize } from '../../viz/canvasUtils';
+import { useContainerSize } from '../../viz/useContainerSize';
 import {
   DARK_GEN_COLORS,
   formatDecimal,
@@ -69,10 +69,7 @@ const AXES: readonly GlyphAxisConfig[] = [
 
 export function StarGlyphsView() {
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const [size, setSize] = useState<{ width: number; height: number }>({
-    width: 0,
-    height: 0,
-  });
+  const size = useContainerSize(containerRef);
 
   const glyphs = useAnalyticsStore((s) => s.glyphs);
   const bootStatus = useAnalyticsStore((s) => s.bootStatus);
@@ -86,14 +83,6 @@ export function StarGlyphsView() {
   const activeGen = useFilterStore(selectActiveGeneration);
   const activeSeg = useFilterStore(selectActiveSegment);
   const toggleGroup = useFilterStore((s) => s.toggleGroup);
-
-  useEffect(() => {
-    const el = containerRef.current;
-    if (!el) return;
-    return observeContainerSize(el, (width, height) => {
-      setSize({ width, height });
-    });
-  }, []);
 
   const scales = useMemo(() => {
     const extents = recordCache.getGlobalExtents();

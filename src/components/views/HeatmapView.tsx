@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef } from 'react';
 import * as d3 from 'd3';
 
 import {
@@ -17,7 +17,7 @@ import type {
 import { useAnalyticsStore } from '../../state/useAnalyticsStore';
 import { useFilterStore } from '../../state/useFilterStore';
 import { useSimulationStore } from '../../state/useSimulationStore';
-import { observeContainerSize } from '../../viz/canvasUtils';
+import { useContainerSize } from '../../viz/useContainerSize';
 import {
   DARK_GEN_COLORS,
   createHeatmapColorScale,
@@ -49,10 +49,7 @@ const cellKey = (g: Generation, s: MarketSegment, sem: Semester): string =>
 
 export function HeatmapView() {
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const [size, setSize] = useState<{ width: number; height: number }>({
-    width: 0,
-    height: 0,
-  });
+  const size = useContainerSize(containerRef);
 
   const heatmapCells = useAnalyticsStore((s) => s.heatmapCells);
   const globalHeatmapDomain = useAnalyticsStore((s) => s.globalHeatmapDomain);
@@ -64,14 +61,6 @@ export function HeatmapView() {
   const simulationEnabled = useSimulationStore((s) => s.enabled);
   const predictions = useSimulationStore((s) => s.predictions);
   const showSimulation = simulationEnabled && predictions.length > 0;
-
-  useEffect(() => {
-    const el = containerRef.current;
-    if (!el) return;
-    return observeContainerSize(el, (width, height) => {
-      setSize({ width, height });
-    });
-  }, []);
 
   const statsMap = useMemo(() => {
     const m = new Map<string, HeatmapCellMetric>();
