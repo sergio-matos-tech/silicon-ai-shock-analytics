@@ -2,7 +2,7 @@
 
 ## Status
 
-Phases 1–4 are committed. Phase 5 implementation and local verification are complete on `feat/phase-5-ci-e2e-launch` and remain uncommitted; the Phase 2 performance targets remain open. The GitHub Actions workflow has not yet run remotely.
+Phases 1–5 are merged on `main`, with CI (`python` + `frontend` jobs including Playwright E2E) configured in `.github/workflows/ci.yml`. Software engineering hardening (application layer extraction, DuckDB worker lifecycle & stale-query short-circuit, runtime shock-model validation, artifact contract tests, and `pyproject.toml`) is complete; Phase 2 stretch performance targets remain transparently documented.
 
 The interface is in English; there is no language switcher. The application is a static, client-side bundle.
 
