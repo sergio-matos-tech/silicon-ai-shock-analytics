@@ -38,20 +38,23 @@ export function parseShareState(search: string, bounds: Bounds, simBounds?: read
   let sim: Inputs | null = null;
   if (rawSim?.length === 4 && rawSim[0] === '1' && simBounds?.length === 3 && rawSim.slice(1).every((v) => NUM.test(v))) {
     const values = rawSim.slice(1).map(Number);
-    if (values.every((v, i) => Number.isFinite(v) && v >= simBounds[i]![0] && v <= simBounds[i]![1])) sim = values as Inputs;
+    // New links express utilization as a percentage; accept older fractional links too.
+    if (values[0]! > 1) values[0] = values[0]! / 100;
+    if (values.every((v, i) => Number.isFinite(v) && v >= simBounds[i]![0] - 0.000051 && v <= simBounds[i]![1] + 0.000051)) sim = values.map((v, i) => Math.max(simBounds[i]![0], Math.min(simBounds[i]![1], v))) as Inputs;
   }
   return { filter: { ...filter, datasetMode: mode, pcp, box: x && y ? { x, y } : null, cell, gen, segment }, pin, sim };
 }
 export function serializeShareState(state: ShareState): string {
   const p = new URLSearchParams(), f = state.filter;
+  const fmt = (n: number) => String(Number(n.toFixed(2)));
   if (f.datasetMode !== 'full') p.set('mode', f.datasetMode);
   if (f.cell) p.set('cell', [f.cell.generation, f.cell.market_segment, f.cell.semester].join('|'));
   else { if (f.gen) p.set('gen', f.gen); if (f.segment) p.set('seg', f.segment); }
-  const entries = PCP_AXES.flatMap((axis) => f.pcp[axis] ? [`${axis}:${f.pcp[axis]![0]}..${f.pcp[axis]![1]}`] : []);
+  const entries = PCP_AXES.flatMap((axis) => f.pcp[axis] ? [`${axis}:${fmt(f.pcp[axis]![0])}..${fmt(f.pcp[axis]![1])}`] : []);
   if (entries.length) p.set('pcp', entries.join(','));
-  if (f.box) p.set('scatter', `${f.box.x[0]}..${f.box.x[1]},${f.box.y[0]}..${f.box.y[1]}`);
+  if (f.box) p.set('scatter', `${fmt(f.box.x[0])}..${fmt(f.box.x[1])},${fmt(f.box.y[0])}..${fmt(f.box.y[1])}`);
   if (state.pin) p.set('pin', state.pin);
-  if (state.sim) p.set('sim', ['1', ...state.sim].join(','));
+  if (state.sim) p.set('sim', ['1', fmt(state.sim[0] * 100), fmt(state.sim[1]), fmt(state.sim[2])].join(','));
   const result = p.toString(); return result ? `?${result}` : '';
 }
 

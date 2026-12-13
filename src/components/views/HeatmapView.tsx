@@ -42,7 +42,7 @@ const ROWS: readonly HeatmapRow[] = GENERATIONS.flatMap((generation) =>
   })),
 );
 
-const MARGIN = { top: 34, right: 14, bottom: 32, left: 108 };
+const MARGIN = { top: 44, right: 14, bottom: 32, left: 108 };
 
 const cellKey = (g: Generation, s: MarketSegment, sem: Semester): string =>
   `${g}|${s}|${sem}`;
@@ -94,7 +94,7 @@ export function HeatmapView() {
       d3
         .scaleBand<Semester | 'SIM'>()
         .domain(showSimulation ? [...SEMESTERS, 'SIM'] : [...SEMESTERS])
-        .range([0, plotW])
+        .range([0, Math.max(0, plotW - (showSimulation ? 6 : 0))])
         .padding(0.06),
     [plotW, showSimulation],
   );
@@ -178,7 +178,7 @@ export function HeatmapView() {
                 );
               })}
 
-              {showSimulation && <text x={(xScale('SIM') ?? 0) + xScale.bandwidth() / 2} y={-8} textAnchor="middle" fill="#4338CA" fontSize="10px" fontWeight="600">SIM</text>}
+              {showSimulation && <text x={(xScale('SIM') ?? 0) + 6 + xScale.bandwidth() / 2} y={-8} textAnchor="middle" fill="#4338CA" fontSize="10px" fontWeight="600">SIM</text>}
               {/* Left generation groupers (clickable) */}
               {GENERATIONS.map((gen) => {
                 const genRows = ROWS.filter((r) => r.generation === gen);
@@ -310,12 +310,12 @@ export function HeatmapView() {
               )}
 
               {showSimulation && <g data-testid="sim-heatmap-column" style={{ pointerEvents: 'none' }}>
-                <line x1={(xScale('SIM') ?? 0) - 3} x2={(xScale('SIM') ?? 0) - 3} y1={-3} y2={plotH} stroke="#D1CEC4" />
+                <line x1={(xScale('SIM') ?? 0) + 2} x2={(xScale('SIM') ?? 0) + 2} y1={-3} y2={plotH} stroke="#D1CEC4" />
                 {ROWS.map((row) => {
                   const prediction = predictions.find((p) => p.generation === row.generation && p.market_segment === row.market_segment);
                   if (!prediction) return null;
                   const bg = colorScale(prediction.price_per_gb);
-                  return <g key={row.key} transform={`translate(${xScale('SIM') ?? 0},${yScale(row.key) ?? 0})`}>
+                  return <g key={row.key} transform={`translate(${(xScale('SIM') ?? 0) + 6},${yScale(row.key) ?? 0})`}>
                     <rect width={xScale.bandwidth()} height={yScale.bandwidth()} rx={3} fill={bg} stroke="#4338CA" strokeWidth={1} />
                     <text x={xScale.bandwidth() / 2} y={yScale.bandwidth() / 2} textAnchor="middle" dominantBaseline="middle" fill={getLegibleInkColor(bg)} fontSize="9px" fontWeight="600">${prediction.price_per_gb.toFixed(0)}</text>
                   </g>;
@@ -334,7 +334,7 @@ export function HeatmapView() {
               />
               <text
                 x={splitX - 4}
-                y={-21}
+                y={-26}
                 textAnchor="end"
                 fill="#52525B"
                 fontSize="9.5px"

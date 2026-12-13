@@ -135,7 +135,7 @@ export function StarGlyphsView() {
   const availH = Math.max(0, size.height - topBarH - padY * 2);
   const cellW = availW / cols;
   const cellH = availH / rows;
-  const maxR = Math.max(14, Math.min(cellW * 0.28, (cellH - 34) * 0.37));
+  const maxR = Math.max(10, Math.min(cellW * 0.28, (cellH - 34) * 0.37) - 4);
 
   // Axis 0 ($/GB) points straight up (12 o'clock): x = r * sin(theta), y = -r * cos(theta).
   const angleOf = (i: number) => (i * Math.PI * 2) / AXES.length;

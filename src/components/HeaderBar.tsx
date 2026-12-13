@@ -13,6 +13,8 @@ export function HeaderBar() {
   const reset = useFilterStore((s) => s.resetFilters);
   const openSimulator = useSimulationStore((s) => s.open);
   const simulationEnabled = useSimulationStore((s) => s.enabled);
+  const disableSimulation = useSimulationStore((s) => s.setEnabled);
+  const closeSimulator = useSimulationStore((s) => s.close);
   return (
     <header data-testid="header-bar" className="masthead">
       <div className="masthead-brand">
@@ -29,7 +31,7 @@ export function HeaderBar() {
         </div>
         <button type="button" data-testid="open-simulator" className={`simulator-trigger ${simulationEnabled ? 'active' : ''}`} onClick={openSimulator}>{simulationEnabled && <span />}Shock Simulator</button>
         <ExportMenu />
-        <button type="button" data-testid="reset-filters" className="reset-button" disabled={!hasFilters && pinnedId === null} onClick={reset}>Reset</button>
+        <button type="button" data-testid="reset-filters" className="reset-button" disabled={!hasFilters && pinnedId === null && !simulationEnabled} onClick={() => { reset(); disableSimulation(false); closeSimulator(); }}>Reset</button>
       </div>
     </header>
   );
